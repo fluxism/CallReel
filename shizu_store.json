@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "app_name": "CallReel",
+  "package_name": "io.github.fluxism.callreel",
+  "category": "Communication",
+  "version_name": "1.0.0",
+  "version_code": 1,
+  "min_sdk": 30,
+  "target_sdk": 37,
+  "short_description": "Record phone calls and video calls without root, using Shizuku.",
+  "detailed_description": "**CallReel** records your phone calls, and the video of your video calls, on a non-rooted Android phone. It is free and open source, has no ads, and collects nothing.\n\n**Note:** CallReel is a fork of ShizuCallRecorder by kitsumed (Med), adding video call recording on Android 14+. It is maintained separately by fluxism and is not affiliated with or endorsed by the original author.\n\n**Features:**\n- **Video call recording (Android 14+):** records the screen together with call audio into an MP4 file next to the audio recording, starting automatically for video calls or manually from the notification (off by default).\n- Records **both sides of phone calls** (incoming and outgoing), including over Bluetooth or a headset.\n- **Separate uplink and downlink audio** inside a stereo recording.\n- **Cellular/VoLTE capture**, with best-effort support for VoIP and third-party apps (such as WhatsApp) on Android 14+.\n- **Security toggles** that start Shizuku only when needed.\n- **Automatic call recording** with exclusion rules (anonymous calls, specific contacts, all contacts).\n- Multiple audio codecs: **Opus**, **AAC**, **HE-AAC-v1**, and more.\n- Runs only during calls, with no persistent background process.\n\n**Requirements:**\n- **Android 11+** for audio call recording; **Android 14+** for video call recording and third-party apps.\n- **Shizuku**.\n\n**Disclaimer:** Recording phone calls and video calls may be subject to local laws requiring consent from all parties. CallReel does not handle consent notices for you; you are responsible for complying with applicable laws.",
+  "icon_url": "https://raw.githubusercontent.com/fluxism/CallReel/main/fastlane/metadata/android/en-US/images/icon.png",
+  "banner_url": "https://raw.githubusercontent.com/fluxism/CallReel/main/fastlane/metadata/android/en-US/images/featureGraphic.png",
+  "screenshots": [
+    "https://raw.githubusercontent.com/fluxism/CallReel/main/fastlane/metadata/android/en-US/images/phoneScreenshots/1.png",
+    "https://raw.githubusercontent.com/fluxism/CallReel/main/fastlane/metadata/android/en-US/images/phoneScreenshots/2.png",
+    "https://raw.githubusercontent.com/fluxism/CallReel/main/fastlane/metadata/android/en-US/images/phoneScreenshots/3.png"
+  ],
+  "repo_url": "https://github.com/fluxism/CallReel",
+  "download_url": "https://github.com/fluxism/CallReel/releases/download/v1.0.0/CallReel-1.0.0.apk",
+  "changelog": "First release of CallReel.\n\n- Records the video of video calls (Android 14+): the screen is recorded with the call audio into an MP4 file next to the audio file. Starts automatically for video calls, or from the notification.\n- Audio call recording as in ShizuCallRecorder, including its latest silence detection and file name fixes.",
+  "tags": [
+    "shizuku",
+    "call-recorder",
+    "video-call-recorder",
+    "audio-recorder",
+    "screen-recorder",
+    "voip",
+    "whatsapp",
+    "foss",
+    "android"
+  ],
+  "license": "GPL-3.0",
+  "requires_shizuku": true,
+  "open_source": true,
+  "has_ads": false,
+  "developer": {
+    "name": "fluxism",
+    "username": "fluxism",
+    "account_url": "https://github.com/fluxism",
+    "socials": {
+      "github": "https://github.com/fluxism"
+    }
+  }
+}
