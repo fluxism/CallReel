@@ -17,11 +17,27 @@ object VideoConfig {
     /** The long side of the encoded video is at most this many pixels. The display is scaled down to fit. */
     const val MAX_LONG_SIDE = 1280
 
+    /** Smaller long side used when falling back to the software AVC encoder so it keeps up in real time. */
+    const val SOFTWARE_MAX_LONG_SIDE = 720
+
+    /** Smaller sizes tried when a codec reports it does not support the initial target size. */
+    val FALLBACK_MAX_LONG_SIDES = intArrayOf(960, 720, 640)
+
+    /**
+     * Minimum width/height alignment in pixels (H.264 macroblock size).
+     * Some hardware encoders (notably Exynos) report alignment=2 in capabilities yet fail or crash
+     * on dimensions that are not 16-pixel aligned.
+     */
+    const val MIN_SIZE_ALIGNMENT = 16
+
     /** Target and maximum frame rate of the encoded video. */
     const val FRAME_RATE = 30
 
-    /** Video bitrate in bits per second. */
+    /** Video bitrate in bits per second for hardware encoding. */
     const val VIDEO_BIT_RATE = 2_000_000
+
+    /** Video bitrate in bits per second for software fallback encoding at [SOFTWARE_MAX_LONG_SIDE]. */
+    const val SOFTWARE_VIDEO_BIT_RATE = 1_000_000
 
     /** Seconds between key frames. Short, so the file seeks well and resumes quickly after a pause. */
     const val I_FRAME_INTERVAL_SECONDS = 2

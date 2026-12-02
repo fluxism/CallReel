@@ -34,6 +34,7 @@ import java.io.PrintWriter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * A unified, thread-safe, and asynchronous logging utility with built-in log rotation and redaction capabilities.
@@ -87,6 +88,9 @@ object AppLogger {
 
     /** Indicates whether log redaction is explicitly enabled for the remote process context. */
     private var remoteRedactionEnabled: Boolean = true
+
+    /** Ensures the remote uncaught exception handler is installed at most once per shell process. */
+    private val remoteExceptionHandlerInstalled = AtomicBoolean(false)
 
     /**
      * Helper to determine if we are currently running in a secondary/remote process context
@@ -242,6 +246,15 @@ object AppLogger {
         }
         this.remoteCallback = callback
         this.remoteRedactionEnabled = isRedactionEnabled
+        if (remoteExceptionHandlerInstalled.compareAndSet(false, true)) {
+            val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+            Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+                runCatching {
+                    e(TAG, "Uncaught exception on remote thread '${thread.name}' before process death", throwable)
+                }
+                previousHandler?.uncaughtException(thread, throwable)
+            }
+        }
         Log.i(TAG, "Initialized in remote process context. All logs will be forwarded via IPC to the main application process.")
     }
 

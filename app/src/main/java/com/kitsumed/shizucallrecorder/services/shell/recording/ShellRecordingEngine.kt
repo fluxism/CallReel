@@ -12,14 +12,13 @@ import android.media.AudioRecord
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import com.kitsumed.shizucallrecorder.IRecordingCallback
-import com.kitsumed.shizucallrecorder.IVideoRecordingCallback
 import com.kitsumed.shizucallrecorder.data.recording.RecordingFailure
 import com.kitsumed.shizucallrecorder.data.recording.RecordingPlan
 import com.kitsumed.shizucallrecorder.services.shell.recording.capture.IAudioCapture
 import com.kitsumed.shizucallrecorder.services.shell.recording.encoding.AudioEncoder
 import com.kitsumed.shizucallrecorder.services.shell.recording.processing.PcmProcessor
 import com.kitsumed.shizucallrecorder.services.shell.recording.processing.RecordingClock
-import com.kitsumed.shizucallrecorder.services.shell.recording.video.ShellVideoRecorder
+import com.kitsumed.shizucallrecorder.services.shell.recording.video.AudioTapWriter
 import com.kitsumed.shizucallrecorder.utils.AppLogger
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -78,13 +77,9 @@ class ShellRecordingEngine {
 
     private var recordingCallback: IRecordingCallback? = null
 
-    /** FORK: the optional video recording running next to the audio session. Read by the encoder thread. */
+    /** FORK: optional non-blocking PCM pipe tap feeding the isolated video shell process. Read by encoderLoop. */
     @Volatile
-    private var videoRecorder: ShellVideoRecorder? = null
-
-    /** FORK: whether the file of the last video recording contains video. */
-    @Volatile
-    private var lastVideoHadContent = false
+    private var audioTap: AudioTapWriter? = null
 
     // Make the pool size 2 second worth of audio frames (blocks). Calculation is in milliseconds.
     private val poolSize: Int = (2_000L / AudioConfig.BLOCK_DURATION_MS).toInt()
@@ -338,8 +333,8 @@ class ShellRecordingEngine {
                 // The processor has already written the processed PCM data into the output buffer, so we just need to flip it to prepare for reading.
                 outputBuffer.flip()
 
-                // FORK: give a copy of the processed audio to the video recording, if any. This never blocks.
-                videoRecorder?.offerAudio(outputBuffer, frameCount)
+                // FORK: copy processed PCM to the isolated video shell process, if attached. Never blocks.
+                audioTap?.offer(outputBuffer)
 
                 encoder?.encode(
                     pcm = outputBuffer,
@@ -392,7 +387,6 @@ class ShellRecordingEngine {
                 return
             }
 
-            videoRecorder?.pause()
             AppLogger.i("Native recording session paused.")
         }
     }
@@ -409,7 +403,6 @@ class ShellRecordingEngine {
                 return
             }
 
-            videoRecorder?.resume()
             AppLogger.i("Native recording session resumed.")
         }
     }
@@ -428,8 +421,8 @@ class ShellRecordingEngine {
 
             AppLogger.i("Stopping native recording session...")
 
-            // FORK: finalize the video first, while the audio it depends on is still flowing.
-            stopVideo()
+            // FORK: detach any audio tap pipe cleanly before tearing down audio capture.
+            detachAudioTap()
 
             /*
              * Stop the audio captures first so blocking read() calls can return on the captureThread loop.
@@ -506,66 +499,35 @@ class ShellRecordingEngine {
     }
 
     /**
-     * FORK: starts recording the screen into [outputFile], next to the active audio session.
-     *
-     * The video recording gets a copy of the processed audio and follows pause/resume. It never affects the audio session.
-     * This method takes ownership of [outputFile] and closes it, also on failure.
-     *
-     * @return true if the video recording started.
+     * FORK: attaches a non-blocking PCM pipe tap so the isolated video shell process can receive a copy
+     * of the processed call audio. Replaces any previous tap. Takes ownership of [writePipe].
      */
-    fun startVideo(outputFile: ParcelFileDescriptor, callback: IVideoRecordingCallback): Boolean {
+    fun attachAudioTap(writePipe: ParcelFileDescriptor) {
         synchronized(this) {
             val plan = currentPlan
             if (!recordingActive.get() || plan == null) {
-                AppLogger.w("startVideo() called without an active recording session.")
-                runCatching { outputFile.close() }
-                return false
+                AppLogger.w("attachAudioTap() called without an active recording session.")
+                runCatching { writePipe.close() }
+                return
             }
-            if (videoRecorder != null) {
-                AppLogger.w("startVideo() called while a video recording is already active.")
-                runCatching { outputFile.close() }
-                return false
+            detachAudioTap()
+            val blockCapacity = if (plan.isAudioChannelSplitEnabled) {
+                AudioConfig.STEREO_BLOCK_SIZE_BYTES
+            } else {
+                AudioConfig.BLOCK_SIZE_BYTES
             }
-
-            lastVideoHadContent = false
-            var recorder: ShellVideoRecorder? = null
-            recorder = ShellVideoRecorder(
-                outputFile = outputFile,
-                audioChannelCount = if (plan.isAudioChannelSplitEnabled) 2 else 1,
-                onFailure = { hasContent ->
-                    // Called from a video worker thread, after the recorder stopped itself.
-                    if (videoRecorder === recorder) videoRecorder = null
-                    lastVideoHadContent = hasContent
-                    runCatching { callback.onVideoRecordingFailure(hasContent) }.onFailure {
-                        AppLogger.w("Failed to deliver video failure callback.", it)
-                    }
-                }
-            )
-
-            return try {
-                recorder.start()
-                if (recordingPaused.get()) recorder.pause()
-                videoRecorder = recorder
-                true
-            } catch (t: Throwable) {
-                // Already logged and cleaned up by the recorder.
-                false
-            }
+            audioTap = AudioTapWriter.fromPipe(writePipe, blockCapacity)
+            AppLogger.d("Audio tap attached for isolated video process (blockBytes=$blockCapacity).")
         }
     }
 
     /**
-     * FORK: stops the active video recording, if any, and finalizes its file. The audio session continues.
-     *
-     * @return true if the file of the last video recording contains video.
+     * FORK: detaches and closes any active audio tap pipe. Safe to call repeatedly.
      */
-    fun stopVideo(): Boolean {
-        val recorder = videoRecorder
-        videoRecorder = null
-        if (recorder != null) {
-            lastVideoHadContent = recorder.stop()
-        }
-        return lastVideoHadContent
+    fun detachAudioTap() {
+        val tap = audioTap
+        audioTap = null
+        tap?.close()
     }
 
     /**

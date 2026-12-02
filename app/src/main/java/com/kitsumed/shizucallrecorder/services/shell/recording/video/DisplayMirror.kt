@@ -62,7 +62,8 @@ object DisplayMirror {
             Int::class.javaPrimitiveType,
             Surface::class.java,
         )
-        method.invoke(null, name, width, height, Display.DEFAULT_DISPLAY, surface) as VirtualDisplay
+        val result = method.invoke(null, name, width, height, Display.DEFAULT_DISPLAY, surface) as? VirtualDisplay
+        result ?: throw IllegalStateException("DisplayManager.createVirtualDisplay returned null.")
     }
 
     /** Runs a reflective call and rethrows the real cause instead of the reflection wrapper. */

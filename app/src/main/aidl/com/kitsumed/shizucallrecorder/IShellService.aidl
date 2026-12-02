@@ -3,7 +3,6 @@ package com.kitsumed.shizucallrecorder;
 import android.os.ParcelFileDescriptor;
 import com.kitsumed.shizucallrecorder.ILogCallback;
 import com.kitsumed.shizucallrecorder.IRecordingCallback;
-import com.kitsumed.shizucallrecorder.IVideoRecordingCallback;
 import com.kitsumed.shizucallrecorder.data.recording.RecordingPlan;
 
 interface IShellService {
@@ -78,26 +77,19 @@ interface IShellService {
     boolean grantRole(String packageName, String roleName, int userProfileId) = 8;
 
     /**
-     * Starts recording the screen (with a copy of the call audio) into an MP4 file, next to the active recording session.
-     * Requires an active recording session started with startRecording(). Added by the CallReel fork.
+     * Attaches a non-blocking PCM16 output pipe to copy processed call audio to the isolated
+     * video shell process. Added by the CallReel fork.
      *
-     * The shell process takes ownership of the descriptor and closes it, also when this returns false.
-     *
-     * @param outputFile The writable (read-write) descriptor for the MP4 file.
-     * @param callback The callback interface for video recording events.
-     * @return True if the video recording started.
+     * The shell process takes ownership of [writePipe] and closes it on detach, pipe error, or stop.
      */
-    boolean startVideoRecording(
-        in ParcelFileDescriptor outputFile,
-        in IVideoRecordingCallback callback
+    void attachAudioTap(
+        in ParcelFileDescriptor writePipe
     ) = 9;
 
     /**
-     * Stops the active video recording and finalizes its file. The audio recording continues.
-     *
-     * @return True if the file of the last video recording contains video. False if there is none or it is empty.
+     * Detaches and closes any active audio tap pipe. Added by the CallReel fork.
      */
-    boolean stopVideoRecording() = 10;
+    void detachAudioTap() = 10;
 
     /**
      * Called by Shizuku when it wants to shut down this user service.

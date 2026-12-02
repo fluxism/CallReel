@@ -27,15 +27,18 @@ import com.kitsumed.shizucallrecorder.services.recording.video.CameraUseDetector
 import com.kitsumed.shizucallrecorder.services.recording.video.VideoTrigger
 import com.kitsumed.shizucallrecorder.services.recording.video.VideoTriggerPolicy
 import com.kitsumed.shizucallrecorder.integrations.shizuku.ShizukuConnectionManager
+import com.kitsumed.shizucallrecorder.integrations.shizuku.VideoShellConnectionManager
 import com.kitsumed.shizucallrecorder.utils.AppLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -95,14 +98,20 @@ class RecordingForegroundService : Service() {
 
     // ── FORK: video recording ─────────────────────────────────────────────────
 
+    /** Dedicated Shizuku connection for the isolated video shell process. */
+    private lateinit var videoShellManager: VideoShellConnectionManager
+
     /** Watches the cameras while a session is active, as a hint that the call is a video call. */
     private lateinit var cameraUseDetector: CameraUseDetector
 
     /** True once the call detection reported the current call as a video call. Kept until a session can act on it. */
     private var isVideoCallDetected = false
 
-    /** True once the user stopped the video by hand in this call. Automatic triggers then stay quiet. */
+    /** True once the user stopped the video by hand in this call (or an automatic start failed). Automatic triggers then stay quiet. */
     private var wasVideoStoppedByUser = false
+
+    /** In-flight asynchronous start of the isolated video recording, if any. */
+    private var videoStartJob: Job? = null
 
     /** IPC stub to the privileged ShellService running in the shell process. */
     private var shellService: IShellService? = null
@@ -150,6 +159,10 @@ class RecordingForegroundService : Service() {
                 notificationHelper.showErrorNotification(getString(R.string.recording_error_shizuku_disconnected_unexpectedly))
                 stopRecordingSessionAndService()
             }
+        }
+
+        videoShellManager = VideoShellConnectionManager(this) {
+            serviceScope.launch(Dispatchers.Main) { onVideoProcessDied() }
         }
 
         AppLogger.d( "RecordingForegroundService initialized")
@@ -329,6 +342,7 @@ class RecordingForegroundService : Service() {
         serviceScope.cancel()
         overlayController.hideOverlay()
         stopRecordingSessionAndService()
+        videoShellManager.unbind(remove = false)
         shizukuManager.unbind()
         if (appPreferences.isShizukuAutoManageEnabled() && !appPreferences.isShizukuKeepAliveEnabled()) {
             ShizukuConnectionManager.stopServer(this, appPreferences.getShizukuAuthKey())
@@ -402,11 +416,18 @@ class RecordingForegroundService : Service() {
     /**
      * Starts the video recording for the active session if [VideoTriggerPolicy] allows it for this [trigger].
      * Must be called on the main thread. Does nothing without an active session.
+     *
+     * Runs SAF file creation and Shizuku video-process binding off the main thread so the service
+     * stays responsive and audio recording is never disrupted.
      */
     private fun requestVideo(trigger: VideoTrigger) {
         val state = _serviceState.value as? RecordingServiceState.Active
         if (state == null) {
             AppLogger.d("Video trigger $trigger ignored: no active recording session.")
+            return
+        }
+        if (videoStartJob?.isActive == true) {
+            AppLogger.d("Video trigger $trigger ignored: video recording is already starting.")
             return
         }
 
@@ -430,16 +451,40 @@ class RecordingForegroundService : Service() {
         }
 
         AppLogger.i("Starting video recording. Trigger: $trigger")
-        val started = state.session.startVideo { hasContent ->
-            // Reported from a binder thread.
-            serviceScope.launch(Dispatchers.Main) { onVideoFailed(hasContent) }
-        }
+        val targetSession = state.session
+        videoStartJob = serviceScope.launch {
+            val started = try {
+                withContext(Dispatchers.IO) {
+                    targetSession.startVideo(videoShellManager) { hasContent ->
+                        // Reported from a binder thread.
+                        serviceScope.launch(Dispatchers.Main) { onVideoFailed(hasContent) }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.e("Unexpected error starting video recording.", e)
+                false
+            }
 
-        if (started) {
-            if (trigger == VideoTrigger.MANUAL) wasVideoStoppedByUser = false
-            _serviceState.update { (it as? RecordingServiceState.Active)?.copy(isVideoRecording = true) ?: it }
-        } else {
-            notificationHelper.showErrorNotification(getString(R.string.recording_error_video_failed))
+            val currentActive = _serviceState.value as? RecordingServiceState.Active
+            if (currentActive?.session !== targetSession) {
+                // The call recording ended while video was starting; tear down the video cleanly.
+                if (started) {
+                    withContext(Dispatchers.IO) { targetSession.stopVideo(videoShellManager) }
+                }
+                return@launch
+            }
+
+            if (started) {
+                if (trigger == VideoTrigger.MANUAL) wasVideoStoppedByUser = false
+                _serviceState.update { (it as? RecordingServiceState.Active)?.copy(isVideoRecording = true) ?: it }
+            } else {
+                // Prevent automatic triggers (e.g. another camera callback) from immediately looping on a broken encoder;
+                // the user can still retry manually via the notification action.
+                if (trigger != VideoTrigger.MANUAL) wasVideoStoppedByUser = true
+                notificationHelper.showErrorNotification(getString(R.string.recording_error_video_failed))
+            }
         }
     }
 
@@ -450,11 +495,38 @@ class RecordingForegroundService : Service() {
      */
     private fun stopVideo(byUser: Boolean) {
         val state = _serviceState.value as? RecordingServiceState.Active ?: return
-        if (!state.isVideoRecording) return
-
         if (byUser) wasVideoStoppedByUser = true
-        state.session.stopVideo()
+
+        val wasStarting = videoStartJob?.isActive == true
+        videoStartJob?.cancel()
+        videoStartJob = null
+
+        if (!state.isVideoRecording && !wasStarting) return
+
         _serviceState.update { (it as? RecordingServiceState.Active)?.copy(isVideoRecording = false) ?: it }
+        val targetSession = state.session
+        serviceScope.launch(Dispatchers.IO) {
+            targetSession.stopVideo(videoShellManager)
+        }
+    }
+
+    /**
+     * Handles unexpected death of the isolated video shell process while video was actively recording.
+     * The audio recording is left untouched.
+     */
+    private fun onVideoProcessDied() {
+        val state = _serviceState.value as? RecordingServiceState.Active ?: return
+        if (!state.isVideoRecording) {
+            // If video died during startup, startVideo() handles DeadObjectException and software fallback directly.
+            AppLogger.d("VideoShellService disconnected while video was not marked active; ignoring.")
+            return
+        }
+        AppLogger.w("VideoShellService disconnected unexpectedly mid-recording. Audio recording continues.")
+        val targetSession = state.session
+        serviceScope.launch {
+            val hasContent = withContext(Dispatchers.IO) { targetSession.onVideoProcessDied() }
+            onVideoFailed(hasContent)
+        }
     }
 
     /**
@@ -465,6 +537,7 @@ class RecordingForegroundService : Service() {
         // Do not let the camera immediately restart a recording that just failed.
         wasVideoStoppedByUser = true
         _serviceState.update { (it as? RecordingServiceState.Active)?.copy(isVideoRecording = false) ?: it }
+        videoShellManager.unbind(remove = false)
         notificationHelper.showErrorNotification(getString(R.string.recording_error_video_failed))
     }
 
@@ -473,6 +546,8 @@ class RecordingForegroundService : Service() {
      */
     private fun stopRecordingSessionAndService() {
         // FORK: the call is over for this service, so forget everything about its video.
+        videoStartJob?.cancel()
+        videoStartJob = null
         cameraUseDetector.stop()
         isVideoCallDetected = false
         wasVideoStoppedByUser = false
@@ -481,6 +556,7 @@ class RecordingForegroundService : Service() {
 
         if (activeSession == null) {
             AppLogger.d("No active session, exiting standby state, removing foreground notification and stopping service.")
+            videoShellManager.unbind(remove = false)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return
@@ -488,6 +564,7 @@ class RecordingForegroundService : Service() {
 
         AppLogger.i("Stopping active recording session, removing foreground notification and stopping service...")
         activeSession.release()
+        videoShellManager.unbind(remove = false)
 
         // If the user has enabled post-recording file actions, show a notification with options.
         if (appPreferences.isPostRecordingFileActionsNotificationEnabled()) {

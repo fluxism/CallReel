@@ -13,8 +13,10 @@ package com.kitsumed.shizucallrecorder.services.shell.recording.video
 import android.hardware.display.VirtualDisplay
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
+import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.os.Bundle
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.view.Surface
@@ -42,6 +44,7 @@ import kotlin.concurrent.thread
 class ShellVideoRecorder(
     private val outputFile: ParcelFileDescriptor,
     private val audioChannelCount: Int,
+    private val preferSoftwareEncoder: Boolean = false,
     private val onFailure: (hasContent: Boolean) -> Unit,
 ) {
     /** One PCM block waiting for the MP4 audio encoder. Instances are pooled. */
@@ -103,6 +106,7 @@ class ShellVideoRecorder(
             startAudioEncoder()
 
             videoThread = thread(name = "ShellVideoRecorder-VideoThread", isDaemon = true) {
+                if (Looper.myLooper() == null) Looper.prepare()
                 Process.setThreadPriority(Process.THREAD_PRIORITY_DISPLAY)
                 runWorker("video") { videoLoop() }
             }
@@ -119,25 +123,77 @@ class ShellVideoRecorder(
     }
 
     private fun startVideoEncoder() {
+        val displaySize = DisplayMirror.getMainDisplaySize()
+        if (preferSoftwareEncoder) {
+            val softwareName = findSoftwareAvcEncoderName()
+                ?: throw IllegalStateException("No software AVC video encoder is available on this device.")
+            configureAndStartVideoEncoder(
+                codec = MediaCodec.createByCodecName(softwareName),
+                displaySize = displaySize,
+                maxLongSide = VideoConfig.SOFTWARE_MAX_LONG_SIDE,
+                bitRate = VideoConfig.SOFTWARE_VIDEO_BIT_RATE,
+                isSoftware = true,
+            )
+            return
+        }
+
+        val defaultCodec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+        val defaultIsSoftware = defaultCodec.codecInfo.isSoftwareOnly
+        try {
+            configureAndStartVideoEncoder(
+                codec = defaultCodec,
+                displaySize = displaySize,
+                maxLongSide = if (defaultIsSoftware) VideoConfig.SOFTWARE_MAX_LONG_SIDE else VideoConfig.MAX_LONG_SIDE,
+                bitRate = if (defaultIsSoftware) VideoConfig.SOFTWARE_VIDEO_BIT_RATE else VideoConfig.VIDEO_BIT_RATE,
+                isSoftware = defaultIsSoftware,
+            )
+        } catch (primaryError: Throwable) {
+            if (defaultIsSoftware) throw primaryError
+
+            val softwareName = findSoftwareAvcEncoderName()
+            if (softwareName == null || softwareName == defaultCodec.name) throw primaryError
+
+            AppLogger.w(
+                "Hardware video encoder '${defaultCodec.name}' failed to initialize. Falling back to software encoder '$softwareName'.",
+                primaryError
+            )
+            releaseVideoPipelineResources()
+            configureAndStartVideoEncoder(
+                codec = MediaCodec.createByCodecName(softwareName),
+                displaySize = displaySize,
+                maxLongSide = VideoConfig.SOFTWARE_MAX_LONG_SIDE,
+                bitRate = VideoConfig.SOFTWARE_VIDEO_BIT_RATE,
+                isSoftware = true,
+            )
+        }
+    }
+
+    private fun configureAndStartVideoEncoder(
+        codec: MediaCodec,
+        displaySize: DisplayMirror.DisplaySize,
+        maxLongSide: Int,
+        bitRate: Int,
+        isSoftware: Boolean,
+    ) {
         val mimeType = MediaFormat.MIMETYPE_VIDEO_AVC
-        val codec = MediaCodec.createEncoderByType(mimeType)
         videoCodec = codec
 
         val capabilities = codec.codecInfo.getCapabilitiesForType(mimeType).videoCapabilities
             ?: throw IllegalStateException("The encoder '${codec.name}' reports no video capabilities.")
-        val alignment = maxOf(capabilities.widthAlignment, capabilities.heightAlignment)
+        val reportedAlignment = maxOf(capabilities.widthAlignment, capabilities.heightAlignment)
+        val alignment = maxOf(VideoConfig.MIN_SIZE_ALIGNMENT, reportedAlignment)
 
-        val displaySize = DisplayMirror.getMainDisplaySize()
-        val videoSize = VideoSizeCalculator.calculate(displaySize.width, displaySize.height, VideoConfig.MAX_LONG_SIDE, alignment)
+        val videoSize = selectSupportedVideoSize(displaySize, maxLongSide, alignment, capabilities)
         AppLogger.i(
-            "Video encoder '${codec.name}': display=${displaySize.width}x${displaySize.height}, " +
-                "video=${videoSize.width}x${videoSize.height}, alignment=$alignment, " +
-                "sizeSupported=${capabilities.isSizeSupported(videoSize.width, videoSize.height)}"
+            "Video encoder '${codec.name}' (software=$isSoftware): display=${displaySize.width}x${displaySize.height}, " +
+                "video=${videoSize.width}x${videoSize.height}, alignment=$alignment (reported=$reportedAlignment), " +
+                "bitrate=$bitRate, sizeSupported=${capabilities.isSizeSupported(videoSize.width, videoSize.height)}"
         )
 
         val format = MediaFormat.createVideoFormat(mimeType, videoSize.width, videoSize.height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-            setInteger(MediaFormat.KEY_BIT_RATE, VideoConfig.VIDEO_BIT_RATE)
+            setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED)
+            setInteger(MediaFormat.KEY_BIT_RATE, bitRate)
             setInteger(MediaFormat.KEY_FRAME_RATE, VideoConfig.FRAME_RATE)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, VideoConfig.I_FRAME_INTERVAL_SECONDS)
             setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, VideoConfig.REPEAT_FRAME_DELAY_US)
@@ -145,11 +201,55 @@ class ShellVideoRecorder(
             setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, VideoConfig.FRAME_RATE.toFloat())
         }
 
+        AppLogger.d("Configuring video encoder '${codec.name}'...")
         codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+        AppLogger.d("Creating input surface for '${codec.name}'...")
         val surface = codec.createInputSurface()
         inputSurface = surface
+        AppLogger.d("Creating mirrored virtual display (${videoSize.width}x${videoSize.height})...")
         virtualDisplay = DisplayMirror.create(VideoConfig.VIRTUAL_DISPLAY_NAME, videoSize.width, videoSize.height, surface)
+        AppLogger.d("Starting video encoder '${codec.name}'...")
         codec.start()
+        AppLogger.d("Video encoder '${codec.name}' started.")
+    }
+
+    private fun selectSupportedVideoSize(
+        displaySize: DisplayMirror.DisplaySize,
+        initialMaxLongSide: Int,
+        alignment: Int,
+        capabilities: MediaCodecInfo.VideoCapabilities,
+    ): VideoSizeCalculator.Size {
+        val initial = VideoSizeCalculator.calculate(displaySize.width, displaySize.height, initialMaxLongSide, alignment)
+        if (capabilities.isSizeSupported(initial.width, initial.height)) return initial
+
+        for (fallbackLongSide in VideoConfig.FALLBACK_MAX_LONG_SIDES) {
+            if (fallbackLongSide >= initialMaxLongSide) continue
+            val candidate = VideoSizeCalculator.calculate(displaySize.width, displaySize.height, fallbackLongSide, alignment)
+            if (capabilities.isSizeSupported(candidate.width, candidate.height)) return candidate
+        }
+        return initial
+    }
+
+    private fun findSoftwareAvcEncoderName(): String? {
+        val mimeType = MediaFormat.MIMETYPE_VIDEO_AVC
+        val codecs = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
+        return codecs.firstOrNull { info ->
+            if (!info.isEncoder || !info.isSoftwareOnly) return@firstOrNull false
+            val matchesMime = info.supportedTypes.any { it.equals(mimeType, ignoreCase = true) }
+            if (!matchesMime) return@firstOrNull false
+            runCatching {
+                info.getCapabilitiesForType(mimeType).colorFormats.contains(MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+            }.getOrDefault(false)
+        }?.name
+    }
+
+    private fun releaseVideoPipelineResources() {
+        runCatching { virtualDisplay?.release() }
+        virtualDisplay = null
+        releaseCodec(videoCodec, "video")
+        videoCodec = null
+        runCatching { inputSurface?.release() }
+        inputSurface = null
     }
 
     private fun startAudioEncoder() {
@@ -157,6 +257,7 @@ class ShellVideoRecorder(
         val codec = MediaCodec.createEncoderByType(mimeType)
         audioCodec = codec
 
+        AppLogger.d("Configuring MP4 audio encoder '${codec.name}' (channels=$audioChannelCount)...")
         val format = MediaFormat.createAudioFormat(mimeType, AudioConfig.SAMPLE_RATE, audioChannelCount).apply {
             setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
             setInteger(MediaFormat.KEY_BIT_RATE, VideoConfig.AUDIO_BIT_RATE_PER_CHANNEL * audioChannelCount)
@@ -165,6 +266,7 @@ class ShellVideoRecorder(
 
         codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         codec.start()
+        AppLogger.d("MP4 audio encoder '${codec.name}' started.")
     }
 
     /**

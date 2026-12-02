@@ -16,15 +16,19 @@ import androidx.documentfile.provider.DocumentFile
 import com.kitsumed.shizucallrecorder.IRecordingCallback
 import com.kitsumed.shizucallrecorder.IShellService
 import com.kitsumed.shizucallrecorder.IVideoRecordingCallback
+import com.kitsumed.shizucallrecorder.IVideoShellService
 import com.kitsumed.shizucallrecorder.R
 import com.kitsumed.shizucallrecorder.data.AppPreferences
 import com.kitsumed.shizucallrecorder.data.call.EnrichedCallData
 import com.kitsumed.shizucallrecorder.data.recording.RecordingFailure
 import com.kitsumed.shizucallrecorder.data.recording.RecordingPlan
+import com.kitsumed.shizucallrecorder.integrations.shizuku.VideoShellConnectionManager
 import com.kitsumed.shizucallrecorder.system.storage.SafHelper
 import com.kitsumed.shizucallrecorder.utils.AppLogger
 import com.kitsumed.shizucallrecorder.utils.RecordingFileNameFormatter
 import com.kitsumed.shizucallrecorder.utils.VideoFileNameFormatter
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 /**
  * Application-side owner of a single recording session.
@@ -89,10 +93,21 @@ class RecordingSession(
     var currentVideoUri: Uri? = null
         private set
 
-    /** True while the remote recording engine is recording video for this session. */
+    /** Synchronizes video state transitions ([isVideoActive], [videoShellService], [currentVideoUri]). */
+    private val videoStateLock = Any()
+
+    /** True while the isolated video shell service is recording video for this session. */
     @Volatile
     var isVideoActive: Boolean = false
         private set
+
+    /** Tracks whether audio recording is currently paused so a newly started video matches it. */
+    @Volatile
+    private var isAudioPaused: Boolean = false
+
+    /** Remote service for the isolated video shell process, or null when video is not active. */
+    @Volatile
+    private var videoShellService: IVideoShellService? = null
 
     /** Called (from a binder thread) when the video recording fails after it started. */
     @Volatile
@@ -100,9 +115,13 @@ class RecordingSession(
 
     private val videoCallback = object : IVideoRecordingCallback.Stub() {
         override fun onVideoRecordingFailure(hasContent: Boolean) {
-            AppLogger.e("Remote recording engine reported a video recording failure. hasContent=$hasContent")
-            if (!isVideoActive) return // Already stopped on our side.
-            isVideoActive = false
+            AppLogger.e("Isolated video shell service reported a video recording failure. hasContent=$hasContent")
+            synchronized(videoStateLock) {
+                if (!isVideoActive) return // Already stopped on our side.
+                isVideoActive = false
+                videoShellService = null
+            }
+            runCatching { shellService?.detachAudioTap() }
             if (!hasContent) deleteVideoFile()
             videoFailureListener?.invoke(hasContent)
         }
@@ -196,14 +215,18 @@ class RecordingSession(
      * Pauses the recording session.
      */
     fun pause() {
+        isAudioPaused = true
         shellService?.pauseRecording()
+        runCatching { videoShellService?.pauseVideoRecording() }
     }
 
     /**
      * Resumes the recording session.
      */
     fun resume() {
+        isAudioPaused = false
         shellService?.resumeRecording()
+        runCatching { videoShellService?.resumeVideoRecording() }
     }
 
     /**
@@ -214,6 +237,10 @@ class RecordingSession(
     fun release() {
         // FORK: stop the video first, so we learn whether its file is worth keeping.
         stopVideo()
+
+        runCatching {
+            shellService?.detachAudioTap()
+        }
 
         runCatching {
             shellService?.stopRecording()
@@ -231,16 +258,29 @@ class RecordingSession(
         outputPfd = null
     }
 
+    private enum class VideoStartAttemptResult {
+        STARTED,
+        FAILED,
+        PROCESS_DIED,
+    }
+
     /**
-     * FORK: Starts recording the screen into an MP4 file next to the audio file of this session.
+     * FORK: Starts recording the screen into an MP4 file next to the audio file of this session,
+     * running in the isolated [VideoShellService] process.
      *
-     * The video never affects the audio recording: when it cannot start, this returns false and nothing else changes.
+     * If the hardware encoder crashes the video shell process ([DeadObjectException]), this automatically
+     * rebinds a fresh video process and retries once using the software AVC encoder.
+     * The video never affects the audio recording.
      *
-     * @param onFailure Called from a binder thread if the video recording fails later. The argument tells whether the file was kept.
+     * @param videoShellManager Manages the isolated video Shizuku user service.
+     * @param onFailure Called from a binder thread if the video recording fails later.
      * @return true if the video recording is running (also when it already was).
      */
-    fun startVideo(onFailure: (hasContent: Boolean) -> Unit): Boolean {
-        val service = shellService ?: return false
+    suspend fun startVideo(
+        videoShellManager: VideoShellConnectionManager,
+        onFailure: (hasContent: Boolean) -> Unit,
+    ): Boolean {
+        if (shellService == null) return false
         if (isVideoActive) return true
 
         val folderUri = AppPreferences(context).getRecordingFolderUri()
@@ -249,54 +289,161 @@ class RecordingSession(
             return false
         }
 
+        videoFailureListener = onFailure
+
+        val firstResult = attemptStartVideo(
+            folderUri = folderUri,
+            videoShellManager = videoShellManager,
+            preferSoftwareEncoder = false,
+        )
+        if (firstResult == VideoStartAttemptResult.STARTED) return true
+        if (firstResult == VideoStartAttemptResult.FAILED) return false
+
+        // The hardware encoder crashed the isolated video process; retry once with the software AVC encoder.
+        AppLogger.w("VideoShellService died during hardware encoder startup. Retrying in a fresh process with software AVC encoder...")
+        delay(200L)
+        if (shellService == null) return false
+
+        val retryResult = attemptStartVideo(
+            folderUri = folderUri,
+            videoShellManager = videoShellManager,
+            preferSoftwareEncoder = true,
+        )
+        return retryResult == VideoStartAttemptResult.STARTED
+    }
+
+    private suspend fun attemptStartVideo(
+        folderUri: Uri,
+        videoShellManager: VideoShellConnectionManager,
+        preferSoftwareEncoder: Boolean,
+    ): VideoStartAttemptResult {
+        val audioService = shellService ?: return VideoStartAttemptResult.FAILED
         val videoFileName = VideoFileNameFormatter.fromAudioFileName(audioFileName, plan.codec.containerExtension)
         val safResult = SafHelper.createAudioFile(context, folderUri, videoFileName, VideoFileNameFormatter.MIME_TYPE)
         if (safResult == null) {
             AppLogger.e("Cannot start video recording: failed to create the video file in SAF storage.")
-            return false
+            return VideoStartAttemptResult.FAILED
         }
         currentVideoUri = safResult.uri
-        videoFailureListener = onFailure
 
-        val started = try {
-            service.startVideoRecording(safResult.descriptor, videoCallback)
-        } catch (e: Exception) {
-            AppLogger.e("Binder IPC failure (${e.javaClass.simpleName}) while calling startVideoRecording().", e)
-            false
-        } finally {
-            // The shell process received its own duplicate of the descriptor, ours is no longer needed.
-            runCatching { safResult.descriptor.close() }
-        }
+        var pipe: Array<ParcelFileDescriptor>? = null
+        var videoService: IVideoShellService? = null
+        var started = false
+        var processDied = false
 
-        if (!started) {
-            AppLogger.e("The remote recording engine could not start the video recording.")
+        try {
+            videoService = videoShellManager.getVideoShellService()
+            pipe = ParcelFileDescriptor.createPipe()
+            val readEnd = pipe[0]
+            val writeEnd = pipe[1]
+
+            audioService.attachAudioTap(writeEnd)
+
+            val audioChannels = if (plan.isAudioChannelSplitEnabled) 2 else 1
+            try {
+                started = videoService.startVideoRecording(
+                    safResult.descriptor,
+                    readEnd,
+                    audioChannels,
+                    isAudioPaused,
+                    preferSoftwareEncoder,
+                    videoCallback,
+                )
+            } catch (e: DeadObjectException) {
+                AppLogger.e(
+                    "VideoShellService died (DeadObjectException) while calling startVideoRecording(preferSoftwareEncoder=$preferSoftwareEncoder).",
+                    e
+                )
+                processDied = true
+            }
+        } catch (e: CancellationException) {
+            runCatching { audioService.detachAudioTap() }
             deleteVideoFile()
-            return false
+            videoShellManager.unbind(remove = false)
+            throw e
+        } catch (e: Exception) {
+            AppLogger.e(
+                "Failed to start video recording (preferSoftwareEncoder=$preferSoftwareEncoder): ${e.javaClass.simpleName}",
+                e
+            )
+        } finally {
+            // Binder duplicated all passed descriptors into the remote processes; close our local copies.
+            runCatching { safResult.descriptor.close() }
+            pipe?.forEach { runCatching { it.close() } }
         }
 
-        isVideoActive = true
-        AppLogger.i("Video recording started for this session.")
-        return true
+        if (started && videoService != null) {
+            synchronized(videoStateLock) {
+                videoShellService = videoService
+                isVideoActive = true
+            }
+            AppLogger.i("Video recording started for this session (preferSoftwareEncoder=$preferSoftwareEncoder).")
+            return VideoStartAttemptResult.STARTED
+        }
+
+        AppLogger.e("The isolated video recording engine could not start (preferSoftwareEncoder=$preferSoftwareEncoder).")
+        runCatching { audioService.detachAudioTap() }
+        deleteVideoFile()
+        videoShellManager.unbind(remove = processDied)
+        return if (processDied) VideoStartAttemptResult.PROCESS_DIED else VideoStartAttemptResult.FAILED
     }
 
     /**
      * FORK: Stops the video recording of this session, if any. The audio recording continues.
      * A video file without any video in it is deleted.
      */
-    fun stopVideo() {
-        if (!isVideoActive) return
-        isVideoActive = false
+    fun stopVideo(videoShellManager: VideoShellConnectionManager? = null) {
+        runCatching { shellService?.detachAudioTap() }
 
-        val hasContent = try {
-            shellService?.stopVideoRecording() == true
-        } catch (e: Exception) {
-            // We cannot know, so keep the file rather than risk deleting a good one.
-            AppLogger.w("Binder IPC failure (${e.javaClass.simpleName}) while calling stopVideoRecording(). Keeping the video file.", e)
-            true
+        val service: IVideoShellService?
+        val wasActive: Boolean
+        synchronized(videoStateLock) {
+            service = videoShellService
+            videoShellService = null
+            wasActive = isVideoActive
+            isVideoActive = false
         }
 
-        AppLogger.i("Video recording stopped for this session. hasContent=$hasContent")
-        if (!hasContent) deleteVideoFile()
+        if (wasActive) {
+            val hasContent = try {
+                service?.stopVideoRecording() == true
+            } catch (e: Exception) {
+                val nonEmpty = isCurrentVideoNonEmpty()
+                AppLogger.w(
+                    "Binder IPC failure (${e.javaClass.simpleName}) while calling stopVideoRecording(). nonEmpty=$nonEmpty",
+                    e
+                )
+                nonEmpty
+            }
+
+            AppLogger.i("Video recording stopped for this session. hasContent=$hasContent")
+            if (!hasContent) deleteVideoFile()
+        }
+
+        videoShellManager?.unbind(remove = false)
+    }
+
+    /**
+     * FORK: Handles unexpected death of the isolated video shell process while video was active.
+     * Leaves the audio recording untouched.
+     */
+    fun onVideoProcessDied(): Boolean {
+        synchronized(videoStateLock) {
+            if (!isVideoActive) return false
+            isVideoActive = false
+            videoShellService = null
+        }
+        runCatching { shellService?.detachAudioTap() }
+        val nonEmpty = isCurrentVideoNonEmpty()
+        if (!nonEmpty) deleteVideoFile()
+        return nonEmpty
+    }
+
+    private fun isCurrentVideoNonEmpty(): Boolean {
+        val uri = currentVideoUri ?: return false
+        return runCatching {
+            (DocumentFile.fromSingleUri(context, uri)?.length() ?: 0L) > 0L
+        }.getOrDefault(false)
     }
 
     private fun deleteVideoFile() {
