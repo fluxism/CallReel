@@ -148,6 +148,11 @@ class ShizukuConnectionManager(
         }
 
         /**
+         * Checks whether a Shizuku manager app is installed on the device.
+         */
+        fun isInstalled(context: Context): Boolean = getPackageName(context) != null
+
+        /**
          * Starts the Shizuku ADB server via broadcast intent. Can be called even if already running.
          *
          * @param context The application context.

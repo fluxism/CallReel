@@ -32,6 +32,7 @@ object OnboardingStatus {
      * @param contactsGranted           True if READ_CONTACTS is granted.
      * @param batteryExempted           True if the app is on the battery-optimisation whitelist.
      * @param storageSelected           True if a valid SAF recording folder has been chosen.
+     * @param shizukuInstalled          True if a Shizuku manager app is installed on the device.
      * @param shizukuRunning            True if the Shizuku service is currently active or ShizukuAutoManage was enabled in the app settings.
      * @param shizukuPermissionGranted  True if the user has granted Shizuku permission to this app.
      * @param callDetectionMode         The currently selected call detection mode.
@@ -43,6 +44,7 @@ object OnboardingStatus {
         val contactsGranted: Boolean,
         val batteryExempted: Boolean,
         val storageSelected: Boolean,
+        val shizukuInstalled: Boolean,
         val shizukuRunning: Boolean,
         val shizukuPermissionGranted: Boolean,
         val callDetectionMode: CallDetectionMode,
@@ -86,6 +88,7 @@ object OnboardingStatus {
             contactsGranted          = PermissionChecks.hasContactsPermission(context),
             batteryExempted          = PermissionChecks.hasBatteryExemption(context),
             storageSelected          = SafHelper.isFolderValid(context, storageUri),
+            shizukuInstalled         = ShizukuConnectionManager.isInstalled(context),
             // Special check here, if the auto-manage option was enabled, users already passed this check, and we can assume app will be able to start/stop Shizuku as needed.
             shizukuRunning           = ShizukuConnectionManager.isAvailable() || preferences.isShizukuAutoManageEnabled(),
             // We provide the context to use the Android Permission system as a fallback. Since if isShizukuAutoManageEnabled is enabled, we can assume the

@@ -150,7 +150,9 @@
 
     <string name="permission_shizuku_label" translatable="false">Shizuku</string>
     <string name="permission_shizuku_description">Required to start the audio recording (ShellService) with scrcpy.</string>
+    <string name="permission_shizuku_not_installed">Not installed</string>
     <string name="permission_shizuku_not_running">Not running</string>
+    <string name="permission_shizuku_install">Install Shizuku</string>
     <string name="permission_shizuku_open">Open Shizuku</string>
 
     <!-- Settings Screen: Section Titles -->

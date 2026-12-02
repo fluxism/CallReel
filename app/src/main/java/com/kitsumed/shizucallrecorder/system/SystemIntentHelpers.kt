@@ -65,15 +65,15 @@ fun Context.openAppSettings() {
 
 /**
  * Opens the Shizuku app.
- * If Shizuku is not installed, opens the Shizuku website so the user can download it.
+ * If Shizuku is not installed, opens Shizuku's Google Play Store page so the user can install it.
  */
 fun Context.openShizukuManager() {
-    val packageName = ShizukuConnectionManager.getPackageName(this) ?: ""
-    val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+    val launchIntent = ShizukuConnectionManager.getPackageName(this)
+        ?.let { packageManager.getLaunchIntentForPackage(it) }
     if (launchIntent != null) {
         launchSmartIntent(launchIntent)
     } else {
-        launchSmartIntent(Intent(Intent.ACTION_VIEW).apply { data = AppUrls.SHIZUKU_WEBSITE.toUri() })
+        launchSmartIntent(Intent(Intent.ACTION_VIEW).apply { data = AppUrls.SHIZUKU_PLAY_STORE.toUri() })
     }
 }
 

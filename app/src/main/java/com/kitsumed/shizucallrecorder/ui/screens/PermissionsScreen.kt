@@ -339,6 +339,7 @@ fun PermissionsContent(
                     description = stringResource(R.string.permission_shizuku_description),
                     granted = status.shizukuRunning && status.shizukuPermissionGranted,
                     statusOverride = when {
+                        !status.shizukuRunning && !status.shizukuInstalled -> stringResource(R.string.permission_shizuku_not_installed)
                         !status.shizukuRunning -> stringResource(R.string.permission_shizuku_not_running)
                         !status.shizukuPermissionGranted -> stringResource(R.string.permissions_status_required)
                         else -> null
@@ -431,9 +432,10 @@ fun PermissionsContent(
                 } else {
                     Text(
                         text = when {
-                            status.isComplete()       -> stringResource(R.string.general_continue)
-                            !status.shizukuRunning    -> stringResource(R.string.permission_shizuku_open)
-                            else                      -> stringResource(R.string.permissions_grant_access)
+                            status.isComplete()                                -> stringResource(R.string.general_continue)
+                            !status.shizukuRunning && !status.shizukuInstalled -> stringResource(R.string.permission_shizuku_install)
+                            !status.shizukuRunning                             -> stringResource(R.string.permission_shizuku_open)
+                            else                                               -> stringResource(R.string.permissions_grant_access)
                         }
                     )
                 }
@@ -520,6 +522,7 @@ private fun PermissionsScreenPreview() {
                 contactsGranted = true,
                 batteryExempted = false,
                 storageSelected = false,
+                shizukuInstalled = false,
                 shizukuRunning = false,
                 shizukuPermissionGranted = false,
                 callDetectionMode = CallDetectionMode.PhoneState,
