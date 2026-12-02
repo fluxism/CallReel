@@ -1,0 +1,4 @@
+- Isolated video recording into its own Shizuku shell process so a video encoder or display-mirror crash can no longer interrupt audio call recording.
+- Aligned encoded video dimensions to 16-pixel H.264 macroblock boundaries and added automatic fallback to the software H.264 encoder when a hardware encoder fails or crashes.
+- Moved video startup and cleanup off the main thread, and added improved remote crash/stage logging.
+- Added an "Install Shizuku" state linking to the Play Store during onboarding when Shizuku is not installed.

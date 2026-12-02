@@ -3,8 +3,8 @@
   "app_name": "CallReel",
   "package_name": "io.github.fluxism.callreel",
   "category": "Communication",
-  "version_name": "1.0.0",
-  "version_code": 1,
+  "version_name": "1.0.1",
+  "version_code": 2,
   "min_sdk": 30,
   "target_sdk": 37,
   "short_description": "Record phone calls and video calls without root, using Shizuku.",
@@ -17,8 +17,8 @@
     "https://raw.githubusercontent.com/fluxism/CallReel/main/fastlane/metadata/android/en-US/images/phoneScreenshots/3.png"
   ],
   "repo_url": "https://github.com/fluxism/CallReel",
-  "download_url": "https://github.com/fluxism/CallReel/releases/download/v1.0.0/CallReel-1.0.0.apk",
-  "changelog": "First release of CallReel.\n\n- Records the video of video calls (Android 14+): the screen is recorded with the call audio into an MP4 file next to the audio file. Starts automatically for video calls, or from the notification.\n- Audio call recording as in ShizuCallRecorder, including its latest silence detection and file name fixes.",
+  "download_url": "https://github.com/fluxism/CallReel/releases/download/v1.0.1/CallReel-1.0.1.apk",
+  "changelog": "- Isolated video recording into its own Shizuku shell process so a video encoder or display-mirror crash can no longer interrupt audio call recording.\n- Aligned encoded video dimensions to 16-pixel H.264 macroblock boundaries and added automatic fallback to the software H.264 encoder when a hardware encoder fails or crashes.\n- Moved video startup and cleanup off the main thread, and added improved remote crash/stage logging.\n- Added an \"Install Shizuku\" state linking to the Play Store during onboarding when Shizuku is not installed.",
   "tags": [
     "shizuku",
     "call-recorder",
