@@ -11,7 +11,6 @@ package com.kitsumed.shizucallrecorder.services.callDetection
 import android.Manifest
 import android.os.Build
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.ImportantDevices
 import androidx.compose.material.icons.filled.Phone
 import com.kitsumed.shizucallrecorder.R
@@ -51,12 +50,6 @@ enum class CallDetectionMode(
                 titleResId = R.string.permission_phone_state_label,
                 descriptionResId = R.string.permission_phone_state_description,
                 icon = Icons.Default.Phone
-            ),
-            AppPermission.Runtime(
-                manifestString = Manifest.permission.READ_CALL_LOG,
-                titleResId = R.string.permission_call_log_label,
-                descriptionResId = R.string.permission_call_log_description,
-                icon = Icons.Default.History
             ),
         )
     ),

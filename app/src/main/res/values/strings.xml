@@ -307,7 +307,48 @@
 
     <!-- Settings Screen: About/Server Section -->
     <string name="settings_view_licenses">View Licenses</string>
-    <string name="settings_open_github_Wiki">Open Wiki</string>
+    <string name="settings_open_github_Wiki">Setup Guide</string>
+    <string name="settings_open_website">Website</string>
+    <string name="settings_open_privacy_policy">Privacy Policy</string>
+
+    <!-- CallReel Pro & Billing -->
+    <string name="pro_badge_short">PRO</string>
+    <string name="pro_free_badge_short">FREE · %1$d MIN</string>
+    <string name="pro_pill_label">CALLREEL PRO</string>
+    <string name="pro_banner_active_title">CallReel Pro Active</string>
+    <string name="pro_banner_active_subtitle">Unlimited audio &amp; video call recording unlocked on your Google Account.</string>
+    <string name="pro_banner_free_badge">FREE VERSION · %1$d MIN / CALL</string>
+    <string name="pro_banner_upgrade_title">Unlock Unlimited Recording</string>
+    <string name="pro_banner_upgrade_subtitle">Free recordings stop cleanly at %1$d minutes. Pay once to unlock unlimited audio and video calls forever.</string>
+    <string name="pro_unlock_button_with_price">Unlock CallReel Pro — %1$s</string>
+    <string name="pro_unlock_cta_short">Unlock Pro</string>
+    <string name="pro_purchase_pending_button">Purchase Pending…</string>
+    <string name="pro_dialog_headline">Record Without Limits</string>
+    <string name="pro_dialog_subheadline">One-time purchase. No subscriptions, no cloud uploads, no ads.</string>
+    <string name="pro_benefit_unlimited_title">Unlimited Call Duration</string>
+    <string name="pro_benefit_unlimited_desc">Remove the %1$d-minute per-call limit on both audio and video recordings.</string>
+    <string name="pro_benefit_video_title">Full Video Call Capture</string>
+    <string name="pro_benefit_video_desc">Record entire WhatsApp and Android Telecom video calls into H.264 MP4 files (Android 14+).</string>
+    <string name="pro_benefit_account_title">Yours Across Your Devices</string>
+    <string name="pro_benefit_account_desc">Linked to your Google Account with instant purchase restoration on reinstall or phone upgrade.</string>
+    <string name="pro_benefit_privacy_title">100% On-Device &amp; Private</string>
+    <string name="pro_benefit_privacy_desc">Zero servers, zero tracking, zero ads. Recordings stay strictly in the folder you choose.</string>
+    <string name="pro_one_time_reassurance">One-time payment via Google Play · No recurring charges</string>
+    <string name="pro_restore_purchase">Restore Purchase</string>
+    <string name="pro_continue_free">Continue Free</string>
+    <string name="pro_already_unlocked_label">CallReel Pro is Unlocked</string>
+    <string name="pro_feedback_success">Thank you! CallReel Pro is now unlocked with unlimited recording.</string>
+    <string name="pro_feedback_pending">Your purchase is pending payment confirmation. CallReel Pro will unlock automatically once Google Play completes it.</string>
+    <string name="pro_feedback_canceled">Purchase canceled. You can upgrade anytime.</string>
+    <string name="pro_feedback_restored">Welcome back! Your CallReel Pro license has been restored.</string>
+    <string name="pro_feedback_nothing_to_restore">No previous CallReel Pro purchase was found on this Google Account.</string>
+    <string name="pro_feedback_store_unavailable">Google Play Billing is unavailable right now. Make sure you are signed into Google Play and connected to the internet.</string>
+    <string name="pro_feedback_error">Could not complete the purchase right now. Please try again shortly.</string>
+    <string name="pro_free_limit_warning_toast">Free limit: %1$d seconds remaining in this recording.</string>
+    <string name="pro_free_limit_notification_title">%1$d-minute free limit reached</string>
+    <string name="pro_free_limit_notification_body">Your %1$d-minute recording was saved. Tap to unlock CallReel Pro for unlimited calls.</string>
+    <string name="settings_debug_force_pro">Simulate Pro unlocked (debug)</string>
+    <string name="settings_debug_force_pro_description">Debug-only toggle to test unlimited recording without a Play Billing transaction.</string>
 
     <!-- ContactSelection Dialog -->
     <string name="contact_search_hint">Search by name or number...</string>

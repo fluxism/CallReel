@@ -9,6 +9,7 @@
 package com.kitsumed.shizucallrecorder
 
 import android.app.Application
+import com.kitsumed.shizucallrecorder.billing.BillingManager
 import com.kitsumed.shizucallrecorder.services.callDetection.CallDetectionOrchestrator
 import com.kitsumed.shizucallrecorder.utils.AppLogger
 
@@ -19,6 +20,8 @@ class ShizuApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         AppLogger.init(applicationContext)
+        // Warm up Google Play Billing early so Pro status and localized pricing are ready.
+        BillingManager.getInstance(applicationContext)
         // Sync configurations down to PackageManager mapping immediately on launch
         CallDetectionOrchestrator(applicationContext).syncComponents()
     }

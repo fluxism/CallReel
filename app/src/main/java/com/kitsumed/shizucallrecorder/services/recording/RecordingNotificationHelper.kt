@@ -26,12 +26,13 @@ import android.os.VibratorManager
 import android.widget.Toast
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
+import com.kitsumed.shizucallrecorder.MainActivity
 import com.kitsumed.shizucallrecorder.R
+import com.kitsumed.shizucallrecorder.billing.ProEntitlement
 import com.kitsumed.shizucallrecorder.data.AppPreferences
 import com.kitsumed.shizucallrecorder.data.call.EnrichedCallData
 import com.kitsumed.shizucallrecorder.data.recording.VideoRecordingSupport
-import com.kitsumed.shizucallrecorder.utils.RecordingFileNameFormatter
-import com.kitsumed.shizucallrecorder.ui.theme.Green40
+import com.kitsumed.shizucallrecorder.ui.theme.CallReelIndigo40
 
 class RecordingNotificationHelper(private val context: Context) {
 
@@ -39,13 +40,16 @@ class RecordingNotificationHelper(private val context: Context) {
         const val CHANNEL_ID_SERVICE = "recording_channel_service"
         const val CHANNEL_ID_ERROR = "recording_channel_error"
         const val CHANNEL_ID_POST_RECORDING_FILE_ACTIONS = "recording_channel_post_recording_file_actions"
+        const val CHANNEL_ID_PRO_LIMIT = "recording_channel_pro_limit"
 
         const val SERVICE_NOTIFICATION_ID = 1
         const val ERROR_NOTIFICATION_ID = 2
         const val POST_RECORDING_FILE_ACTIONS_NOTIFICATION_ID = 3
+        const val FREE_LIMIT_NOTIFICATION_ID = 4
         private const val REQUEST_CODE_OPEN_RECORDING = 1001
         private const val REQUEST_CODE_SHARE_RECORDING = 1002
         private const val REQUEST_CODE_DELETE_RECORDING = 1003
+        private const val REQUEST_CODE_UNLOCK_PRO = 1004
     }
 
     /**
@@ -98,6 +102,19 @@ class RecordingNotificationHelper(private val context: Context) {
             lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE
         }
         manager.createNotificationChannel(postCallChannel)
+
+        // Free Recording Limit Channel
+        val proLimitChannel = NotificationChannel(
+            CHANNEL_ID_PRO_LIMIT,
+            "Recording Limits & Pro",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            this.group = groupId
+            enableVibration(false)
+            setShowBadge(true)
+            lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
+        }
+        manager.createNotificationChannel(proLimitChannel)
     }
 
     /**
@@ -167,7 +184,7 @@ class RecordingNotificationHelper(private val context: Context) {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
-            .setColor(Green40.toArgb())
+            .setColor(CallReelIndigo40.toArgb())
             .setColorized(state.isRecordingActive && !state.isRecordingPaused)
             .setSilent(state.isStarting || state.isRecordingActive) // Don't do a screen-incursion if we are already recording.
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
@@ -334,6 +351,46 @@ class RecordingNotificationHelper(private val context: Context) {
             .build()
         context.getSystemService(NotificationManager::class.java).notify(ERROR_NOTIFICATION_ID, notification)
         vibrate(VibrationEffect.createWaveform(longArrayOf(0, 100, 800), intArrayOf(0, 46, 184), -1))
+    }
+
+    /**
+     * Notifies free-tier users when a recording cleanly stopped at the 5-minute cap, confirming
+     * the clip was saved and offering one-tap access to unlock CallReel Pro.
+     */
+    fun showFreeLimitReachedNotification() {
+        val openProIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra(MainActivity.EXTRA_OPEN_PRO_UPGRADE, true)
+        }
+        val openProPendingIntent = PendingIntent.getActivity(
+            context,
+            REQUEST_CODE_UNLOCK_PRO,
+            openProIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val title = context.getString(R.string.pro_free_limit_notification_title, ProEntitlement.FREE_RECORDING_LIMIT_MINUTES)
+        val body = context.getString(R.string.pro_free_limit_notification_body, ProEntitlement.FREE_RECORDING_LIMIT_MINUTES)
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID_PRO_LIMIT)
+            .setSmallIcon(R.drawable.ic_mic)
+            .setLargeIcon(BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher))
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setColor(CallReelIndigo40.toArgb())
+            .setContentIntent(openProPendingIntent)
+            .addAction(
+                R.drawable.ic_mic,
+                context.getString(R.string.pro_unlock_cta_short),
+                openProPendingIntent
+            )
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .build()
+
+        context.getSystemService(NotificationManager::class.java).notify(FREE_LIMIT_NOTIFICATION_ID, notification)
+        vibrate(VibrationEffect.createWaveform(longArrayOf(0, 200, 120, 200), intArrayOf(0, 80, 0, 140), -1))
     }
 
     /**

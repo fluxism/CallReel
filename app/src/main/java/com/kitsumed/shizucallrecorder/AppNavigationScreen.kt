@@ -30,6 +30,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.kitsumed.shizucallrecorder.billing.BillingManager
 import com.kitsumed.shizucallrecorder.data.AppPreferences
 import com.kitsumed.shizucallrecorder.onboarding.OnboardingStatus
 import com.kitsumed.shizucallrecorder.ui.screens.DisclaimerScreen
@@ -59,7 +60,10 @@ import com.kitsumed.shizucallrecorder.ui.viewmodels.SettingsViewModel
  *   granting a permission in the system Settings app).
  */
 @Composable
-fun AppNavigationScreen() {
+fun AppNavigationScreen(
+    openProUpgradeRequested: Boolean = false,
+    onProUpgradeRequestConsumed: () -> Unit = {}
+) {
     val activityContext = LocalContext.current
 
     // AppNavigationViewModel - the "Brain" for routing: owns onboarding state.
@@ -101,6 +105,7 @@ fun AppNavigationScreen() {
     // the user may have changed something in the system settings (e.g. granted a permission) that affects the onboarding status.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         appNavViewModel.refresh()
+        BillingManager.getInstance(activityContext).refresh()
     }
 
     // Derive the active theme from AppPreferences so a theme change triggers a refresh (recompose)
@@ -160,7 +165,9 @@ fun AppNavigationScreen() {
                         })
                     } else {
                         SettingsScreen(
-                            viewModel = settingsViewModel
+                            viewModel = settingsViewModel,
+                            openProUpgradeRequested = openProUpgradeRequested,
+                            onProUpgradeRequestConsumed = onProUpgradeRequestConsumed
                         )
                     }
                 }

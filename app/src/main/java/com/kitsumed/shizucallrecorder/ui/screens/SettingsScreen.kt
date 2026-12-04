@@ -9,10 +9,17 @@
 package com.kitsumed.shizucallrecorder.ui.screens
 
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
@@ -60,8 +67,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kitsumed.shizucallrecorder.AppUrls
+import com.kitsumed.shizucallrecorder.BuildConfig
 import com.kitsumed.shizucallrecorder.ForkConfig
 import com.kitsumed.shizucallrecorder.R
+import com.kitsumed.shizucallrecorder.billing.BillingManager
+import com.kitsumed.shizucallrecorder.billing.ProEntitlement
+import com.kitsumed.shizucallrecorder.billing.ProState
 import com.kitsumed.shizucallrecorder.data.AppPreferences
 import com.kitsumed.shizucallrecorder.services.callDetection.CallDetectionMode
 import com.kitsumed.shizucallrecorder.system.PersistentFolderPickerContract
@@ -74,6 +85,7 @@ import com.kitsumed.shizucallrecorder.ui.common.FileNameFormatDialog
 import com.kitsumed.shizucallrecorder.ui.common.M3DropdownField
 import com.kitsumed.shizucallrecorder.ui.common.OptionItem
 import com.kitsumed.shizucallrecorder.ui.common.ToggleListItem
+import com.kitsumed.shizucallrecorder.ui.theme.CallReelCoralRecord
 import com.kitsumed.shizucallrecorder.ui.theme.ShizuCallRecorderTheme
 import com.kitsumed.shizucallrecorder.ui.viewmodels.ContactPickerState
 import com.kitsumed.shizucallrecorder.ui.viewmodels.ContactPickerType
@@ -107,9 +119,22 @@ import kotlin.time.Duration.Companion.milliseconds
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    openProUpgradeRequested: Boolean = false,
+    onProUpgradeRequestConsumed: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val billingManager = remember(context) { BillingManager.getInstance(context) }
+    val proState by billingManager.proState.collectAsState()
+    var showProUpgradeDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(openProUpgradeRequested) {
+        if (openProUpgradeRequested) {
+            billingManager.clearFeedback()
+            showProUpgradeDialog = true
+            onProUpgradeRequestConsumed()
+        }
+    }
     
     // Trigger recomposition when settings change by viewmodel.refresh()
     val updateTrigger by viewModel.updateTrigger.collectAsState()
@@ -138,6 +163,15 @@ fun SettingsScreen(
         preferences = viewModel.preferences,
         updateTrigger = updateTrigger,
         actions = viewModel,
+        proState = proState,
+        onOpenProUpgrade = {
+            billingManager.clearFeedback()
+            showProUpgradeDialog = true
+        },
+        onDebugForceProChanged = { enabled ->
+            billingManager.setDebugForcePro(enabled)
+            viewModel.refresh()
+        },
         contactPickerState = contactPickerState,
         onSelectFolder = { folderPickerLauncher.launch(null) },
         onOpenContactsIncoming = { contactPickerViewModel.openContactPicker(ContactPickerType.INCOMING) },
@@ -148,9 +182,31 @@ fun SettingsScreen(
             viewModel.refresh()
         },
         onDismissContacts = { contactPickerViewModel.dismissContactPicker() },
-        onExportLogs = { exportLogLauncher.launch("shizucallrecorder_bug_report.log") },
+        onExportLogs = { exportLogLauncher.launch("callreel_bug_report.log") },
         modifier = modifier
     )
+
+    if (showProUpgradeDialog) {
+        ProUpgradeDialog(
+            proState = proState,
+            onPurchaseClick = {
+                context.findActivity()?.let { activity ->
+                    billingManager.launchPurchaseFlow(activity)
+                }
+            },
+            onRestoreClick = { billingManager.restorePurchases() },
+            onDismiss = {
+                billingManager.clearFeedback()
+                showProUpgradeDialog = false
+            }
+        )
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 /**
@@ -173,6 +229,9 @@ fun SettingsContent(
     preferences: AppPreferences,
     updateTrigger: Int,
     actions: SettingsActions,
+    proState: ProState = ProState(),
+    onOpenProUpgrade: () -> Unit = {},
+    onDebugForceProChanged: (Boolean) -> Unit = {},
     contactPickerState: ContactPickerState?,
     onSelectFolder: () -> Unit,
     onOpenContactsIncoming: () -> Unit,
@@ -192,18 +251,67 @@ fun SettingsContent(
                 .fillMaxSize(),
             // Equivalent to .safeDrawingPadding() but allow UI to extend behind the status bar when scrolling
             contentPadding = WindowInsets.safeDrawing
-                .add(WindowInsets(left = 20.dp, right = 20.dp, top = 0.dp, bottom = 0.dp))
+                .add(WindowInsets(left = 20.dp, right = 20.dp, top = 8.dp, bottom = 0.dp))
                 .asPaddingValues(),
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             item {
-                Text(
-                    text = stringResource(R.string.general_settings),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(12.dp)
+                                .clip(CircleShape)
+                                .background(CallReelCoralRecord)
+                        )
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (proState.isProUnlocked) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        }
+                    ) {
+                        Text(
+                            text = if (proState.isProUnlocked) {
+                                stringResource(R.string.pro_badge_short)
+                            } else {
+                                stringResource(
+                                    R.string.pro_free_badge_short,
+                                    ProEntitlement.FREE_RECORDING_LIMIT_MINUTES
+                                )
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (proState.isProUnlocked) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+            item {
+                ProStatusBanner(
+                    proState = proState,
+                    onUpgradeClick = onOpenProUpgrade
                 )
             }
-            item { AboutSection(versionString = actions.getAppVersion()) }
             item {
                 RecordingSection(
                     preferences = preferences,
@@ -217,7 +325,16 @@ fun SettingsContent(
             item { AudioSection(preferences, updateTrigger, actions) }
             item { SecuritySection(preferences, updateTrigger, actions) }
             item { VisualSection(preferences, updateTrigger, actions) }
-            item { DebugSection(preferences, updateTrigger, actions, onExportLogs) }
+            item { AboutSection(versionString = actions.getAppVersion()) }
+            item {
+                DebugSection(
+                    preferences = preferences,
+                    updateTrigger = updateTrigger,
+                    actions = actions,
+                    onExportLogs = onExportLogs,
+                    onDebugForceProChanged = onDebugForceProChanged
+                )
+            }
             item {  } // extra padding at bottom
         }
     }
@@ -262,7 +379,28 @@ private fun AboutSection(versionString: String) {
             colors = ListItemDefaults.colors(containerColor = Color.Transparent)
         )
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedButton(
+                onClick = {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, AppUrls.WEBSITE.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text(stringResource(R.string.settings_open_website)) }
+            OutlinedButton(
+                onClick = {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, AppUrls.PRIVACY_POLICY.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                },
+                modifier = Modifier.weight(1f)
+            ) { Text(stringResource(R.string.settings_open_privacy_policy)) }
+        }
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             OutlinedButton(
@@ -920,7 +1058,13 @@ private fun AudioSection(preferences: AppPreferences, updateTrigger: Int, action
  * @param onExportLogs  Called to export logs via SAF when logging is enabled.
  */
 @Composable
-private fun DebugSection(preferences: AppPreferences, updateTrigger: Int, actions: SettingsActions, onExportLogs: () -> Unit) {
+private fun DebugSection(
+    preferences: AppPreferences,
+    updateTrigger: Int,
+    actions: SettingsActions,
+    onExportLogs: () -> Unit,
+    onDebugForceProChanged: (Boolean) -> Unit = {}
+) {
     val isDebugEnabled = remember(updateTrigger) { preferences.isDebugEnabled() }
     val debugCallerNumber = remember(updateTrigger) { preferences.getDebugCallerNumber() }
     val isLoggingEnabled = remember(updateTrigger) { preferences.isLoggingEnabled() }
@@ -1058,6 +1202,15 @@ private fun DebugSection(preferences: AppPreferences, updateTrigger: Int, action
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, keyboardType = KeyboardType.Phone, showKeyboardOnFocus = true),
                 )
                 DebugActionGrid(actions)
+                if (BuildConfig.DEBUG) {
+                    val debugForcePro = remember(updateTrigger) { preferences.isDebugForceProEnabled() }
+                    ToggleListItem(
+                        label = stringResource(R.string.settings_debug_force_pro),
+                        description = stringResource(R.string.settings_debug_force_pro_description),
+                        checked = debugForcePro,
+                        onCheckedChange = onDebugForceProChanged
+                    )
+                }
             }
 
         }

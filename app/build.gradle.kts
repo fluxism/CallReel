@@ -65,9 +65,9 @@ android {
         applicationId = "io.github.fluxism.callreel"
         minSdk = 30
         targetSdk = 37
-        // Keep theses two values hard-coded here and update them per version. (To keep F-Droid compatibility since their parser is very basic)
-        versionCode = 2
-        versionName = "1.0.1"
+        // Keep theses two values hard-coded here and update them per version.
+        versionCode = 3
+        versionName = "1.1.0"
     }
     signingConfigs {
         // Signing config for CI environments.
@@ -199,6 +199,9 @@ dependencies {
     // Shizuku
     implementation(libs.shizukuApi)
     implementation(libs.shizukuProvider)
+
+    // Google Play Billing
+    implementation(libs.play.billing.ktx)
 
     /*
      * Local Hidden Stubs for Android Framework (IContentProvider, etc)

@@ -18,10 +18,19 @@ object AppUrls {
     /** The main GitHub repository for this fork. */
     const val GITHUB_REPOSITORY = "https://github.com/fluxism/CallReel"
 
-    /** The GitHub Sponsors page for the project, where users can financially support. */
+    /** Official CallReel website. */
+    const val WEBSITE = "https://callreel.app"
+
+    /** CallReel Privacy Policy (also referenced in Google Play Console). */
+    const val PRIVACY_POLICY = "https://callreel.app/privacy"
+
+    /** CallReel Setup & Support page. */
+    const val SUPPORT_PAGE = "https://callreel.app/support"
+
+    /** The GitHub Sponsors page for the original project. */
     const val GITHUB_SPONSOR = "https://github.com/sponsors/kitsumed#:~:text=Select a tier"
 
-    /** The GitHub Wiki page containing documentation and guides. */
+    /** The GitHub Wiki / docs page containing setup instructions and guides. */
     const val GITHUB_WIKI = "https://github.com/fluxism/CallReel/blob/main/docs/SUPPORT.md"
 
     /** The URL to open when the user wants to report a bug or create a new issue. */
