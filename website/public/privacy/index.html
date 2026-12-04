@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy Policy — CallReel</title>
   <meta name="description" content="CallReel Privacy Policy: 100% on-device call and video call recording with zero servers, zero ads, and zero personal data collection.">
-  <meta name="theme-color" content="#16163d">
+  <meta name="theme-color" content="#f6f5fc">
   <link rel="canonical" href="https://callreel.app/privacy/">
   <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=2">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -16,14 +16,19 @@
   <header class="site-header">
     <div class="container nav-bar">
       <a class="brand" href="/">
-        <img src="/assets/icon.svg" alt="" width="34" height="34">
+        <svg class="brand-mark" viewBox="0 0 40 28" fill="none" aria-hidden="true">
+          <path d="M16.5 5.5H9.2C5.5 5.5 3 8 3 11.7V16.3C3 20 5.5 22.5 9.2 22.5H16.5" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
+          <path d="M21.5 22.5V5.5H30.2C33.8 5.5 36.2 7.7 36.2 10.9C36.2 13.7 34.4 15.6 31.4 16.1L36.5 22.5" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M21.5 16.1H30.5" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
+        </svg>
         <span>CallReel</span>
       </a>
       <nav aria-label="Primary">
         <ul class="nav-links">
           <li><a href="/">Home</a></li>
           <li><a href="/support/">Support</a></li>
-          <li><a href="/privacy/" aria-current="page">Privacy</a></li>
+          <li><a href="/privacy/" aria-current="page">Privacy Policy</a></li>
+          <li><a href="/terms/">Terms</a></li>
         </ul>
       </nav>
     </div>
@@ -32,76 +37,73 @@
   <main id="main" class="prose-page">
     <div class="container">
       <article class="prose-card">
+        <span class="section-eyebrow">Privacy</span>
         <h1>Privacy Policy</h1>
         <p class="prose-meta">Effective Date: December 4, 2026 · Applies to CallReel (<code>io.github.fluxism.callreel</code>) and <code>callreel.app</code></p>
 
         <div class="callout">
-          <strong>Plain-English Summary:</strong> CallReel does not operate any backend servers, does not collect or transmit your recordings, contacts, or phone numbers, contains zero ads, and uses zero third-party analytics or crash-tracking SDKs. Everything you record stays strictly on your own Android device.
+          <strong>Plain-English Summary:</strong> CallReel operates zero backend servers, never uploads or accesses your recordings, contacts, or phone numbers, contains zero ads, and uses zero third-party analytics or crash-tracking SDKs. Everything you record stays strictly on your own Android device.
         </div>
 
         <h2>1. Data Collection &amp; Storage</h2>
-        <p>CallReel is designed to work completely offline on your device:</p>
+        <p>CallReel is engineered to operate locally on your Android device:</p>
         <ul>
           <li><strong>Audio &amp; Video Recordings:</strong> Saved exclusively to the local folder you select via Android’s Storage Access Framework (SAF). The developer has zero access to your files.</li>
-          <li><strong>Contacts &amp; Caller Metadata:</strong> Read locally on your device only to format filenames (e.g., caller name) and evaluate your optional contact exclusion rules. This data never leaves your device.</li>
-          <li><strong>Diagnostic Logs (Optional):</strong> Logging is disabled by default. If you explicitly turn on log recording and export a bug report, the file is saved locally by you—nothing is uploaded automatically.</li>
+          <li><strong>Contacts &amp; Caller Metadata:</strong> Read locally on your device only to format filenames (e.g., caller name) and apply your optional contact exclusion rules. This data never leaves your phone.</li>
+          <li><strong>Diagnostic Logs (Optional):</strong> Logging is off by default. If you manually enable log recording and export a bug report, the file is saved locally by you—nothing is transmitted automatically.</li>
         </ul>
 
         <h2>2. In-App Purchases (Google Play Billing)</h2>
         <p>
-          CallReel offers an optional one-time upgrade (<strong>CallReel Pro</strong>) processed exclusively through <strong>Google Play Billing</strong>. Google handles all payment information, tax receipts, and account entitlement verification under the <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a>. CallReel only receives a local entitlement status (unlocked or free) from Google Play Services and never receives your name, email address, or credit card details.
+          CallReel offers an optional one-time upgrade (<strong>CallReel Pro</strong>) processed exclusively through <strong>Google Play Billing</strong>. Google handles all payment details, receipts, and Google Account entitlement checks under the <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a>. CallReel only receives a local entitlement status (Pro unlocked or Free) from Google Play Services and never receives your payment card, email address, or billing details.
         </p>
 
         <h2>3. Permissions Explained</h2>
         <ul>
-          <li><strong>Shizuku (<code>moe.shizuku.manager.permission.API_V23</code>):</strong> Used locally to bind the shell audio and screen-capture services required to record calls without root.</li>
-          <li><strong>Phone State (<code>READ_PHONE_STATE</code>) &amp; Ongoing Calls (<code>MANAGE_ONGOING_CALLS</code>):</strong> Used strictly to detect when a call begins, connects, or ends so recording starts and stops accurately.</li>
-          <li><strong>Contacts (<code>READ_CONTACTS</code>):</strong> Used locally to display contact names in filenames and apply your chosen contact ignore rules.</li>
-          <li><strong>Notifications (<code>POST_NOTIFICATIONS</code>):</strong> Required to display the foreground recording indicator, pause/resume/video controls, and optional post-call file actions.</li>
-          <li><strong>Display Over Other Apps (<code>SYSTEM_ALERT_WINDOW</code>):</strong> Optional and disabled by default; used only if you enable the floating in-call recording button.</li>
-          <li><strong>Battery Optimization Exemption (<code>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</code>):</strong> Prevents Android from killing the recording service mid-call.</li>
-          <li><strong>Package Queries (<code>&lt;queries&gt;</code>):</strong> Checks for Shizuku and resolves readable names of supported calling apps (such as WhatsApp) for filename formatting.</li>
+          <li><strong>Shizuku (<code>moe.shizuku.manager.permission.API_V23</code>):</strong> Connects locally to Shizuku to capture call audio and optional screen video without root.</li>
+          <li><strong>Phone State (<code>READ_PHONE_STATE</code>) &amp; Ongoing Calls (<code>MANAGE_ONGOING_CALLS</code>):</strong> Detects when calls start, connect, and end so recording starts and stops accurately.</li>
+          <li><strong>Contacts (<code>READ_CONTACTS</code>):</strong> Formats caller names in filenames and evaluates your chosen contact ignore rules locally.</li>
+          <li><strong>Notifications (<code>POST_NOTIFICATIONS</code>):</strong> Displays the foreground recording indicator, pause/resume/video controls, and optional post-call actions.</li>
+          <li><strong>Display Over Other Apps (<code>SYSTEM_ALERT_WINDOW</code>):</strong> Optional and off by default; enables the floating in-call recording button if you turn it on.</li>
+          <li><strong>Battery Optimization Exemption (<code>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</code>):</strong> Prevents Android from suspending recording mid-call.</li>
+          <li><strong>Package Queries (<code>&lt;queries&gt;</code>):</strong> Checks for Shizuku and resolves readable names of supported calling apps (such as WhatsApp) for filenames.</li>
         </ul>
 
         <h2>4. Data Sharing &amp; Third Parties</h2>
         <p>
-          CallReel does not sell, rent, or share user data with any third party. The only external service the app communicates with is Google Play Services for processing and restoring your optional CallReel Pro in-app purchase.
+          CallReel does not sell, rent, or share user data with any third party. The only external service the app communicates with is Google Play Services to process or restore your optional CallReel Pro in-app purchase.
         </p>
 
         <h2>5. Data Retention &amp; Deletion</h2>
-        <p>
-          Because CallReel stores no data on developer servers, you have full control over retention and deletion at all times:
-        </p>
         <ul>
-          <li>Delete individual audio or video recordings directly from your chosen folder or the post-call notification.</li>
-          <li>Clear app settings or uninstall CallReel in Android Settings to remove all local app preferences immediately.</li>
+          <li>Delete recordings anytime from your chosen folder or the post-call notification.</li>
+          <li>Clear app data or uninstall CallReel in Android Settings to remove all local app preferences immediately.</li>
         </ul>
 
         <h2>6. Children’s Privacy</h2>
         <p>
-          CallReel is not directed to children under 13 (or the applicable age of digital consent in your jurisdiction) and does not knowingly collect personal information from anyone.
+          CallReel is intended for adults (18+) and does not knowingly collect personal information from anyone, including children under 13.
         </p>
 
-        <h2>7. Changes to This Policy</h2>
+        <h2>7. Contact</h2>
         <p>
-          If we ever update this Privacy Policy, we will post the revised version at <code>https://callreel.app/privacy/</code> with an updated effective date.
-        </p>
-
-        <h2>8. Contact</h2>
-        <p>
-          Questions about privacy or data handling? Open an issue on <a href="https://github.com/fluxism/CallReel/issues" rel="noopener">GitHub</a> or visit <a href="/support/">callreel.app/support</a>.
+          Questions about privacy or data handling? Visit <a href="/support/">callreel.app/support</a> or open an issue on <a href="https://github.com/fluxism/CallReel/issues" rel="noopener">GitHub</a>.
         </p>
       </article>
     </div>
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-grid">
-      <span>© 2026 CallReel</span>
+    <div class="container footer-bar">
+      <div class="footer-left">
+        <a class="brand" href="/" style="font-size: 1.05rem;"><span>CallReel</span></a>
+        <span class="footer-divider" aria-hidden="true"></span>
+        <span class="footer-tagline">Record. Keep. Revisit.</span>
+      </div>
       <ul class="footer-links">
-        <li><a href="/">Home</a></li>
         <li><a href="/support/">Support</a></li>
-        <li><a href="https://github.com/fluxism/CallReel" rel="noopener">GitHub</a></li>
+        <li><a href="/privacy/">Privacy Policy</a></li>
+        <li><a href="/terms/">Terms of Service</a></li>
       </ul>
     </div>
   </footer>
