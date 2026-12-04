@@ -1,0 +1,2 @@
+- Replaced the Home screen toggle with a prominent "Record calls" switch for one-tap automatic call recording
+- Moved the "Save to Google Drive" toggle into Settings under Recording

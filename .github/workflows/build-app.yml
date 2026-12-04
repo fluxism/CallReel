@@ -77,7 +77,15 @@ jobs:
       - name: Generate Missing Gradle Wrapper Scripts
         env:
           SKIP_SIGNING: true
-        run: gradle wrapper --no-daemon
+        run: |
+          for attempt in 1 2 3; do
+            if gradle wrapper --no-daemon; then
+              exit 0
+            fi
+            echo "gradle wrapper failed on attempt $attempt; retrying in 10s..."
+            sleep 10
+          done
+          exit 1
 
       - name: Run Unit Tests
         env:
