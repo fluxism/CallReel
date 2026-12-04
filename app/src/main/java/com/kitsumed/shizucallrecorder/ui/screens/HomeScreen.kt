@@ -57,12 +57,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
@@ -117,10 +119,12 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kitsumed.shizucallrecorder.R
 import com.kitsumed.shizucallrecorder.billing.BillingManager
 import com.kitsumed.shizucallrecorder.billing.ProEntitlement
+import com.kitsumed.shizucallrecorder.billing.SubscriptionTier
 import com.kitsumed.shizucallrecorder.data.AppPreferences
 import com.kitsumed.shizucallrecorder.data.recordings.RecordingFileNameParser
 import com.kitsumed.shizucallrecorder.data.recordings.RecordingItem
 import com.kitsumed.shizucallrecorder.playback.PlaybackState
+import com.kitsumed.shizucallrecorder.transcription.TranscriptionManager
 import com.kitsumed.shizucallrecorder.ui.common.CallReelLogoMark
 import com.kitsumed.shizucallrecorder.ui.viewmodels.HomeViewModel
 import java.text.SimpleDateFormat
@@ -146,6 +150,8 @@ fun HomeScreen(
     val preferences = remember(context) { AppPreferences(context) }
     val billingManager = remember(context) { BillingManager.getInstance(context) }
     val proState by billingManager.proState.collectAsState()
+    val transcriptionManager = remember(context) { TranscriptionManager.getInstance(context) }
+    val transcripts by transcriptionManager.transcripts.collectAsState()
 
     val audioRecordings by viewModel.audioRecordings.collectAsState()
     val videoRecordings by viewModel.videoRecordings.collectAsState()
@@ -160,10 +166,18 @@ fun HomeScreen(
     var selectedTab by remember { mutableStateOf(HomeTab.AUDIO) }
     var showSettingsHint by remember { mutableStateOf(!preferences.hasSeenSettingsHint()) }
     var showProUpgradeDialog by remember { mutableStateOf(false) }
+    var upgradeInitialTier by remember { mutableStateOf(SubscriptionTier.PRO) }
     var showSearchBar by remember { mutableStateOf(false) }
     var playingVideoItem by remember { mutableStateOf<RecordingItem?>(null) }
+    var transcribingItem by remember { mutableStateOf<RecordingItem?>(null) }
     var pendingDeleteItem by remember { mutableStateOf<RecordingItem?>(null) }
     var pendingRenameItem by remember { mutableStateOf<RecordingItem?>(null) }
+
+    fun openUpgradeModal(preferredTier: SubscriptionTier) {
+        billingManager.clearFeedback()
+        upgradeInitialTier = preferredTier
+        showProUpgradeDialog = true
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -182,8 +196,7 @@ fun HomeScreen(
 
     LaunchedEffect(openProUpgradeRequested) {
         if (openProUpgradeRequested) {
-            billingManager.clearFeedback()
-            showProUpgradeDialog = true
+            openUpgradeModal(SubscriptionTier.PRO)
             onProUpgradeRequestConsumed()
         }
     }
@@ -194,26 +207,28 @@ fun HomeScreen(
         viewModel.consumeSnackbar()
     }
 
-    val filteredAudio = remember(audioRecordings, searchQuery) {
+    val filteredAudio = remember(audioRecordings, searchQuery, transcripts) {
         if (searchQuery.isBlank()) {
             audioRecordings
         } else {
             val q = searchQuery.trim()
             audioRecordings.filter {
                 it.displayTitle.contains(q, ignoreCase = true) ||
-                    it.fileName.contains(q, ignoreCase = true)
+                    it.fileName.contains(q, ignoreCase = true) ||
+                    transcripts[it.uri.toString()]?.text?.contains(q, ignoreCase = true) == true
             }
         }
     }
 
-    val filteredVideo = remember(videoRecordings, searchQuery) {
+    val filteredVideo = remember(videoRecordings, searchQuery, transcripts) {
         if (searchQuery.isBlank()) {
             videoRecordings
         } else {
             val q = searchQuery.trim()
             videoRecordings.filter {
                 it.displayTitle.contains(q, ignoreCase = true) ||
-                    it.fileName.contains(q, ignoreCase = true)
+                    it.fileName.contains(q, ignoreCase = true) ||
+                    transcripts[it.uri.toString()]?.text?.contains(q, ignoreCase = true) == true
             }
         }
     }
@@ -269,26 +284,23 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Surface(
-                        onClick = {
-                            billingManager.clearFeedback()
-                            showProUpgradeDialog = true
-                        },
+                        onClick = { openUpgradeModal(SubscriptionTier.PRO) },
                         shape = RoundedCornerShape(50),
-                        color = if (proState.isProUnlocked) {
+                        color = if (proState.hasPlusAccess) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
                             MaterialTheme.colorScheme.surfaceContainerHigh
                         }
                     ) {
                         Text(
-                            text = if (proState.isProUnlocked) {
-                                stringResource(R.string.pro_badge_short)
-                            } else {
-                                stringResource(R.string.pro_free_badge_short, ProEntitlement.FREE_RECORDING_LIMIT_MINUTES)
+                            text = when (proState.tier) {
+                                SubscriptionTier.PRO -> stringResource(R.string.pro_badge_short)
+                                SubscriptionTier.PLUS -> stringResource(R.string.plus_badge_short)
+                                SubscriptionTier.FREE -> stringResource(R.string.pro_free_badge_short, ProEntitlement.FREE_RECORDING_LIMIT_MINUTES)
                             },
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (proState.isProUnlocked) {
+                            color = if (proState.hasPlusAccess) {
                                 MaterialTheme.colorScheme.onPrimaryContainer
                             } else {
                                 MaterialTheme.colorScheme.primary
@@ -356,12 +368,17 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(6.dp))
             }
 
-            // Save to Google Drive quick toggle card
+            // Save to Google Drive quick toggle card (CallReel Plus feature)
             GoogleDriveToggleCard(
-                enabled = isDriveAutoUploadEnabled,
+                enabled = proState.hasPlusAccess && isDriveAutoUploadEnabled,
+                isLockedToPlus = !proState.hasPlusAccess,
                 onCheckedChange = { wantEnabled ->
-                    viewModel.toggleGoogleDriveBackup(wantEnabled) { pendingIntent ->
-                        driveAuthLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
+                    if (!proState.hasPlusAccess) {
+                        openUpgradeModal(SubscriptionTier.PLUS)
+                    } else {
+                        viewModel.toggleGoogleDriveBackup(wantEnabled) { pendingIntent ->
+                            driveAuthLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
+                        }
                     }
                 },
                 modifier = Modifier
@@ -403,17 +420,32 @@ fun HomeScreen(
                             val isSelected = playbackState.activeItem?.uri == item.uri
                             val isPlayingThis = isSelected && playbackState.isPlaying
                             val isUploading = uploadingUri == item.uri
+                            val hasTranscript = transcripts.containsKey(item.uri.toString())
 
                             AudioRecordingRow(
                                 item = item,
                                 isSelected = isSelected,
                                 isPlaying = isPlayingThis,
                                 isUploading = isUploading,
+                                hasTranscript = hasTranscript,
+                                hasPlusAccess = proState.hasPlusAccess,
+                                hasProAccess = proState.hasProAccess,
                                 onPlayClick = { viewModel.playOrToggleAudio(item) },
+                                onTranscribeClick = {
+                                    if (proState.hasProAccess) {
+                                        transcribingItem = item
+                                    } else {
+                                        openUpgradeModal(SubscriptionTier.PRO)
+                                    }
+                                },
                                 onShareClick = { shareRecording(context, item) },
                                 onUploadDriveClick = {
-                                    viewModel.uploadRecordingToDrive(item) { pendingIntent ->
-                                        driveAuthLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
+                                    if (!proState.hasPlusAccess) {
+                                        openUpgradeModal(SubscriptionTier.PLUS)
+                                    } else {
+                                        viewModel.uploadRecordingToDrive(item) { pendingIntent ->
+                                            driveAuthLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
+                                        }
                                     }
                                 },
                                 onRenameClick = { pendingRenameItem = item },
@@ -450,19 +482,34 @@ fun HomeScreen(
                         items(filteredVideo, key = { it.uri.toString() }) { item ->
                             val thumb = videoThumbnails[item.uri.toString()]
                             val isUploading = uploadingUri == item.uri
+                            val hasTranscript = transcripts.containsKey(item.uri.toString())
 
                             VideoRecordingCard(
                                 item = item,
                                 thumbnail = thumb,
                                 isUploading = isUploading,
+                                hasTranscript = hasTranscript,
+                                hasPlusAccess = proState.hasPlusAccess,
+                                hasProAccess = proState.hasProAccess,
                                 onPlayClick = {
                                     viewModel.pauseAudioIfPlaying()
                                     playingVideoItem = item
                                 },
+                                onTranscribeClick = {
+                                    if (proState.hasProAccess) {
+                                        transcribingItem = item
+                                    } else {
+                                        openUpgradeModal(SubscriptionTier.PRO)
+                                    }
+                                },
                                 onShareClick = { shareRecording(context, item) },
                                 onUploadDriveClick = {
-                                    viewModel.uploadRecordingToDrive(item) { pendingIntent ->
-                                        driveAuthLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
+                                    if (!proState.hasPlusAccess) {
+                                        openUpgradeModal(SubscriptionTier.PLUS)
+                                    } else {
+                                        viewModel.uploadRecordingToDrive(item) { pendingIntent ->
+                                            driveAuthLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
+                                        }
                                     }
                                 },
                                 onRenameClick = { pendingRenameItem = item },
@@ -505,13 +552,22 @@ fun HomeScreen(
         )
     }
 
-    // Pro Upgrade Modal
+    // On-Device Parakeet Transcript Dialog (CallReel Pro)
+    transcribingItem?.let { rec ->
+        TranscriptDialog(
+            item = rec,
+            onDismiss = { transcribingItem = null }
+        )
+    }
+
+    // Plus / Pro Subscription Modal
     if (showProUpgradeDialog) {
         ProUpgradeDialog(
             proState = proState,
-            onPurchaseClick = {
+            initialSelectedTier = upgradeInitialTier,
+            onSubscribeClick = { tier ->
                 context.findHostActivity()?.let { activity ->
-                    billingManager.launchPurchaseFlow(activity)
+                    billingManager.launchSubscriptionFlow(activity, tier)
                 }
             },
             onRestoreClick = { billingManager.restorePurchases() },
@@ -647,6 +703,7 @@ private fun SegmentedMediaTabs(
 @Composable
 private fun GoogleDriveToggleCard(
     enabled: Boolean,
+    isLockedToPlus: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -680,17 +737,36 @@ private fun GoogleDriveToggleCard(
             }
 
             Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.drive_save_switch_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (isLockedToPlus) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                text = stringResource(R.string.plus_badge_short),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                }
                 Text(
-                    text = stringResource(R.string.drive_save_switch_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = if (enabled) {
-                        stringResource(R.string.drive_save_switch_subtitle_on)
-                    } else {
-                        stringResource(R.string.drive_save_switch_subtitle_off)
+                    text = when {
+                        isLockedToPlus -> stringResource(R.string.drive_save_switch_subtitle_plus_gate)
+                        enabled -> stringResource(R.string.drive_save_switch_subtitle_on)
+                        else -> stringResource(R.string.drive_save_switch_subtitle_off)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -699,10 +775,19 @@ private fun GoogleDriveToggleCard(
                 )
             }
 
-            Switch(
-                checked = enabled,
-                onCheckedChange = onCheckedChange
-            )
+            if (isLockedToPlus) {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = stringResource(R.string.plus_badge_short),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            } else {
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = onCheckedChange
+                )
+            }
         }
     }
 }
@@ -713,7 +798,11 @@ private fun AudioRecordingRow(
     isSelected: Boolean,
     isPlaying: Boolean,
     isUploading: Boolean,
+    hasTranscript: Boolean,
+    hasPlusAccess: Boolean,
+    hasProAccess: Boolean,
     onPlayClick: () -> Unit,
+    onTranscribeClick: () -> Unit,
     onShareClick: () -> Unit,
     onUploadDriveClick: () -> Unit,
     onRenameClick: () -> Unit,
@@ -782,6 +871,21 @@ private fun AudioRecordingRow(
                         modifier = Modifier.size(15.dp)
                     )
                 }
+                if (hasTranscript) {
+                    Surface(
+                        onClick = onTranscribeClick,
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Text(
+                            text = stringResource(R.string.transcription_badge_done),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(2.dp))
@@ -813,6 +917,10 @@ private fun AudioRecordingRow(
         RecordingOverflowMenu(
             expanded = menuExpanded,
             onExpandedChange = { menuExpanded = it },
+            hasTranscript = hasTranscript,
+            hasPlusAccess = hasPlusAccess,
+            hasProAccess = hasProAccess,
+            onTranscribeClick = onTranscribeClick,
             onUploadDriveClick = onUploadDriveClick,
             onShareClick = onShareClick,
             onRenameClick = onRenameClick,
@@ -826,7 +934,11 @@ private fun VideoRecordingCard(
     item: RecordingItem,
     thumbnail: Bitmap?,
     isUploading: Boolean,
+    hasTranscript: Boolean,
+    hasPlusAccess: Boolean,
+    hasProAccess: Boolean,
     onPlayClick: () -> Unit,
+    onTranscribeClick: () -> Unit,
     onShareClick: () -> Unit,
     onUploadDriveClick: () -> Unit,
     onRenameClick: () -> Unit,
@@ -955,6 +1067,10 @@ private fun VideoRecordingCard(
             RecordingOverflowMenu(
                 expanded = menuExpanded,
                 onExpandedChange = { menuExpanded = it },
+                hasTranscript = hasTranscript,
+                hasPlusAccess = hasPlusAccess,
+                hasProAccess = hasProAccess,
+                onTranscribeClick = onTranscribeClick,
                 onUploadDriveClick = onUploadDriveClick,
                 onShareClick = onShareClick,
                 onRenameClick = onRenameClick,
@@ -968,6 +1084,10 @@ private fun VideoRecordingCard(
 private fun RecordingOverflowMenu(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
+    hasTranscript: Boolean,
+    hasPlusAccess: Boolean,
+    hasProAccess: Boolean,
+    onTranscribeClick: () -> Unit,
     onUploadDriveClick: () -> Unit,
     onShareClick: () -> Unit,
     onRenameClick: () -> Unit,
@@ -991,7 +1111,25 @@ private fun RecordingOverflowMenu(
             onDismissRequest = { onExpandedChange(false) }
         ) {
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.drive_action_save_to_drive)) },
+                text = {
+                    val label = if (hasTranscript) {
+                        stringResource(R.string.transcription_action_view)
+                    } else {
+                        stringResource(R.string.transcription_action_transcribe)
+                    }
+                    Text(if (hasProAccess) label else "$label · ${stringResource(R.string.pro_badge_short)}")
+                },
+                leadingIcon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
+                onClick = {
+                    onExpandedChange(false)
+                    onTranscribeClick()
+                }
+            )
+            DropdownMenuItem(
+                text = {
+                    val label = stringResource(R.string.drive_action_save_to_drive)
+                    Text(if (hasPlusAccess) label else "$label · ${stringResource(R.string.plus_badge_short)}")
+                },
                 leadingIcon = { Icon(Icons.Default.CloudUpload, contentDescription = null) },
                 onClick = {
                     onExpandedChange(false)

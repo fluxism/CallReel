@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Setup &amp; Support — CallReel</title>
-  <meta name="description" content="How to set up Shizuku, configure audio and video call recording, restore CallReel Pro purchases, and troubleshoot common issues.">
+  <meta name="description" content="How to set up Shizuku, configure audio and video call recording, set up Google Drive backup, PIN lock, on-device Parakeet transcription, and manage CallReel Plus &amp; Pro subscriptions.">
   <meta name="theme-color" content="#f6f5fc">
   <link rel="canonical" href="https://callreel.app/support/">
   <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
-  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=4">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -61,21 +61,29 @@
           <strong>Good to know:</strong> Video recording captures the visible screen at up to 1280px (30 fps H.264, ~15 MB/min) into an <code>.mp4</code> file alongside your audio file. Secure windows record as black.
         </div>
 
-        <h2>3. Free Version, CallReel Pro &amp; Restoring Purchases</h2>
+        <h2>3. Plans, Features &amp; Managing Subscriptions</h2>
         <ul>
-          <li><strong>Free tier:</strong> Full audio and video capture up to <strong>5 minutes per call</strong> (paused time excluded). Recordings stop cleanly and save at 5:00.</li>
-          <li><strong>CallReel Pro ($9.99 one-time):</strong> Unlocks unlimited duration permanently across all Android devices signed into your Google Account.</li>
-          <li><strong>Restore on a new phone:</strong> Open CallReel → tap the <strong>Unlock Unlimited Recording</strong> card → tap <strong>Restore Purchase</strong>.</li>
+          <li><strong>Free tier ($0):</strong> Full audio and video capture up to <strong>5 minutes per call</strong> (paused time excluded). Recordings stop cleanly and save at 5:00.</li>
+          <li><strong>CallReel Plus ($19.99/yr):</strong> Unlocks unlimited recording duration and <strong>Save to Google Drive</strong> (automatic post-call uploads and manual backup).</li>
+          <li><strong>CallReel Pro ($29.99/yr):</strong> Includes everything in Plus, plus <strong>On-Device AI Transcription</strong> (powered by NVIDIA Parakeet TDT 0.6B v2), <strong>PIN Lock Protection</strong>, and <strong>VIP Priority Support</strong>.</li>
+          <li><strong>Restore or manage subscription:</strong> Tap the plan badge at the top of CallReel → tap <strong>Restore Purchases</strong> or <strong>Manage Subscription</strong> (Google Play Subscriptions). Existing owners of the legacy one-time Pro unlock are automatically grandfathered into CallReel Pro.</li>
         </ul>
 
-        <h2>4. Troubleshooting Quick Checks</h2>
+        <h2>4. On-Device Parakeet Transcription &amp; PIN Lock (Pro)</h2>
+        <ul>
+          <li><strong>On-Device Transcription:</strong> Open <em>Settings → On-Device Transcription</em> (or tap <strong>Transcribe</strong> in any recording's <code>⋮</code> menu) to download the NVIDIA Parakeet TDT 0.6B v2 model once (~460 MB, Wi-Fi recommended). Once downloaded, transcripts run 100% locally on your phone with zero cloud uploads.</li>
+          <li><strong>PIN Lock Protection:</strong> Open <em>Settings → Security → PIN Protection</em> to set a 4-digit PIN required whenever CallReel opens. Your PIN is stored locally as a salted PBKDF2 hash and never leaves your device.</li>
+          <li><strong>VIP Priority Support:</strong> CallReel Pro subscribers can open <em>Settings → About → VIP Priority Support</em> for direct priority email assistance.</li>
+        </ul>
+
+        <h2>5. Troubleshooting Quick Checks</h2>
         <ul>
           <li><strong>Silent or one-sided audio:</strong> In Settings → <em>Audio configuration</em>, switch the <strong>Audio codec</strong> to <em>AAC</em> or try <em>Uplink + Downlink</em> as the audio source.</li>
           <li><strong>Shizuku stopped after a reboot:</strong> Android resets wireless ADB on restart; open Shizuku and tap <em>Start</em>.</li>
           <li><strong>Recording stops mid-call:</strong> Make sure CallReel is excluded from battery optimization and any OEM background app killer.</li>
         </ul>
 
-        <h2>5. Documentation &amp; Bug Reports</h2>
+        <h2>6. Documentation &amp; Bug Reports</h2>
         <p>
           Full technical docs are on <a href="https://github.com/fluxism/CallReel/blob/main/docs/SUPPORT.md" rel="noopener">GitHub Docs</a>. To report a device-specific bug, enable log recording in Settings → Debug Options, reproduce the issue, export logs, and open a <a href="https://github.com/fluxism/CallReel/issues/new/choose" rel="noopener">GitHub Issue</a>.
         </p>
@@ -86,7 +94,13 @@
   <footer class="site-footer">
     <div class="container footer-bar">
       <div class="footer-left">
-        <a class="brand" href="/" style="font-size: 1.05rem;"><span>CallReel</span></a>
+        <a class="brand" href="/" style="font-size: 1.05rem;">
+          <svg class="brand-mark" style="inline-size: 1.8rem; block-size: 1.2rem;" viewBox="0 0 42 28" fill="none" aria-hidden="true">
+            <path d="M18.5 15.5V23.5H10.5C6.2 23.5 3.5 20.8 3.5 16.8V11.2C3.5 7.2 6.2 4.5 10.5 4.5H30.5C34.8 4.5 37.5 6.8 37.5 10C37.5 13.2 34.8 15.5 30.5 15.5H18.5Z" stroke="currentColor" stroke-width="3.4" stroke-linejoin="miter"/>
+            <path d="M21.2 15.5L28 22.6C28.6 23.2 29.3 23.5 30.1 23.5H37.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="butt" stroke-linejoin="round"/>
+          </svg>
+          <span>CallReel</span>
+        </a>
         <span class="footer-divider" aria-hidden="true"></span>
         <span class="footer-tagline">Record. Keep. Revisit.</span>
       </div>

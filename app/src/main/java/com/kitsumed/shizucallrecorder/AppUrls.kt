@@ -44,4 +44,10 @@ object AppUrls {
 
     /** Shizuku's detailed setup wiki page. */
     const val SHIZUKU_SETUP_GUIDE = "https://github.com/thedjchi/Shizuku/wiki/Setup"
+
+    /** Google Play Subscriptions management page for canceling or changing plans. */
+    const val PLAY_SUBSCRIPTIONS = "https://play.google.com/store/account/subscriptions"
+
+    /** Priority VIP Support email for CallReel Pro subscribers. */
+    const val VIP_SUPPORT_EMAIL = "support@callreel.app"
 }

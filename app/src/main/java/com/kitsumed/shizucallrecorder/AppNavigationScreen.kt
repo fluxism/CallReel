@@ -8,6 +8,9 @@
 
 package com.kitsumed.shizucallrecorder
 
+import android.app.Activity
+import android.os.SystemClock
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -22,8 +25,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -34,9 +39,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kitsumed.shizucallrecorder.billing.BillingManager
 import com.kitsumed.shizucallrecorder.data.AppPreferences
 import com.kitsumed.shizucallrecorder.onboarding.OnboardingStatus
+import com.kitsumed.shizucallrecorder.security.PinManager
 import com.kitsumed.shizucallrecorder.ui.screens.DisclaimerScreen
 import com.kitsumed.shizucallrecorder.ui.screens.HomeScreen
 import com.kitsumed.shizucallrecorder.ui.screens.PermissionsScreen
+import com.kitsumed.shizucallrecorder.ui.screens.PinLockScreen
 import com.kitsumed.shizucallrecorder.ui.screens.SettingsScreen
 import com.kitsumed.shizucallrecorder.ui.screens.SponsorScreen
 import com.kitsumed.shizucallrecorder.ui.theme.ShizuCallRecorderTheme
@@ -98,6 +105,32 @@ fun AppNavigationScreen(
     // AppPreferences is used to read preferences directly.
     val preferences = settingsViewModel.preferences
 
+    val billingManager = remember(activityContext) { BillingManager.getInstance(activityContext) }
+    val proState by billingManager.proState.collectAsState()
+
+    // PIN Lock Protection (CallReel Pro): locks on cold start and after leaving the app for > 5 seconds.
+    val isPinLockActive = remember(settingsViewModelUpdateTrigger, proState.hasProAccess) {
+        PinManager.isLockActive(preferences, proState.hasProAccess)
+    }
+    var isAppUnlocked by rememberSaveable { mutableStateOf(!isPinLockActive) }
+    var lastStoppedAtMs by rememberSaveable { mutableLongStateOf(0L) }
+
+    LaunchedEffect(isPinLockActive) {
+        if (!isPinLockActive) {
+            isAppUnlocked = true
+        }
+    }
+
+    // Protect app switcher previews when PIN lock is enabled.
+    LaunchedEffect(isPinLockActive) {
+        val window = (activityContext as? Activity)?.window ?: return@LaunchedEffect
+        if (isPinLockActive) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
     // Listen for refresh in the SettingsViewModel, as certain settings changes may change some checks in the onboarding status.
     LaunchedEffect(settingsViewModelUpdateTrigger) {
         val newStatus = OnboardingStatus.getStatus(activityContext, preferences)
@@ -110,15 +143,25 @@ fun AppNavigationScreen(
     // which is what caused the stale-state bug that existed before this architecture.
     val screenState = resolveScreen(onboardingStatus, isViewingSettings)
 
-    BackHandler(enabled = screenState == AppScreen.Settings) {
+    BackHandler(enabled = screenState == AppScreen.Settings && isAppUnlocked) {
         isViewingSettings = false
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        lastStoppedAtMs = SystemClock.elapsedRealtime()
     }
 
     // Trigger when the app resume activity, we want to refresh the navigation screens since
     // the user may have changed something in the system settings (e.g. granted a permission) that affects the onboarding status.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         appNavViewModel.refresh()
-        BillingManager.getInstance(activityContext).refresh()
+        billingManager.refresh()
+        if (PinManager.isLockActive(preferences, billingManager.hasProAccess()) && lastStoppedAtMs > 0L) {
+            val awayMs = SystemClock.elapsedRealtime() - lastStoppedAtMs
+            if (awayMs >= PinManager.RELOCK_GRACE_MS) {
+                isAppUnlocked = false
+            }
+        }
     }
 
     // Derive the active theme from AppPreferences so a theme change triggers a refresh (recompose)
@@ -132,6 +175,13 @@ fun AppNavigationScreen(
 
     // -------- Show the right screen
     ShizuCallRecorderTheme(darkTheme = darkTheme, dynamicColor = dynamicColor) {
+        if (isPinLockActive && !isAppUnlocked) {
+            PinLockScreen(
+                onVerifyPin = { candidate -> PinManager.verifyStoredPin(preferences, candidate) },
+                onUnlocked = { isAppUnlocked = true }
+            )
+            return@ShizuCallRecorderTheme
+        }
         AnimatedContent(
             targetState = screenState,
             transitionSpec = {

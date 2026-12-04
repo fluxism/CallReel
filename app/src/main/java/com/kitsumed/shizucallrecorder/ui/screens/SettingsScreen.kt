@@ -41,9 +41,14 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -74,13 +79,18 @@ import com.kitsumed.shizucallrecorder.R
 import com.kitsumed.shizucallrecorder.billing.BillingManager
 import com.kitsumed.shizucallrecorder.billing.ProEntitlement
 import com.kitsumed.shizucallrecorder.billing.ProState
+import com.kitsumed.shizucallrecorder.billing.SubscriptionTier
 import com.kitsumed.shizucallrecorder.data.AppPreferences
+import com.kitsumed.shizucallrecorder.security.PinManager
 import com.kitsumed.shizucallrecorder.services.callDetection.CallDetectionMode
 import com.kitsumed.shizucallrecorder.system.PersistentFolderPickerContract
 import com.kitsumed.shizucallrecorder.system.openGithubReportIssue
 import com.kitsumed.shizucallrecorder.system.openGithubWiki
+import com.kitsumed.shizucallrecorder.system.openVipSupportEmail
 import com.kitsumed.shizucallrecorder.system.storage.SafHelper
 import com.kitsumed.shizucallrecorder.system.takePersistableFolderPermission
+import com.kitsumed.shizucallrecorder.transcription.ParakeetModelManager
+import com.kitsumed.shizucallrecorder.transcription.ParakeetModelState
 import com.kitsumed.shizucallrecorder.ui.common.CallReelLogoMark
 import com.kitsumed.shizucallrecorder.ui.common.ContactSelectionDialog
 import com.kitsumed.shizucallrecorder.ui.common.FileNameFormatDialog
@@ -129,10 +139,12 @@ fun SettingsScreen(
     val billingManager = remember(context) { BillingManager.getInstance(context) }
     val proState by billingManager.proState.collectAsState()
     var showProUpgradeDialog by remember { mutableStateOf(false) }
+    var upgradeInitialTier by remember { mutableStateOf(SubscriptionTier.PRO) }
 
     LaunchedEffect(openProUpgradeRequested) {
         if (openProUpgradeRequested) {
             billingManager.clearFeedback()
+            upgradeInitialTier = SubscriptionTier.PRO
             showProUpgradeDialog = true
             onProUpgradeRequestConsumed()
         }
@@ -167,14 +179,16 @@ fun SettingsScreen(
         actions = viewModel,
         proState = proState,
         onNavigateBack = onNavigateBack,
-        onOpenProUpgrade = {
+        onOpenProUpgrade = { preferredTier ->
             billingManager.clearFeedback()
+            upgradeInitialTier = preferredTier
             showProUpgradeDialog = true
         },
-        onDebugForceProChanged = { enabled ->
-            billingManager.setDebugForcePro(enabled)
+        onDebugForceTierChanged = { tierKey ->
+            billingManager.setDebugForceTier(tierKey)
             viewModel.refresh()
         },
+        onRefreshSettings = { viewModel.refresh() },
         contactPickerState = contactPickerState,
         onSelectFolder = { folderPickerLauncher.launch(null) },
         onOpenContactsIncoming = { contactPickerViewModel.openContactPicker(ContactPickerType.INCOMING) },
@@ -192,9 +206,10 @@ fun SettingsScreen(
     if (showProUpgradeDialog) {
         ProUpgradeDialog(
             proState = proState,
-            onPurchaseClick = {
+            initialSelectedTier = upgradeInitialTier,
+            onSubscribeClick = { tier ->
                 context.findActivity()?.let { activity ->
-                    billingManager.launchPurchaseFlow(activity)
+                    billingManager.launchSubscriptionFlow(activity, tier)
                 }
             },
             onRestoreClick = { billingManager.restorePurchases() },
@@ -234,8 +249,9 @@ fun SettingsContent(
     actions: SettingsActions,
     proState: ProState = ProState(),
     onNavigateBack: (() -> Unit)? = null,
-    onOpenProUpgrade: () -> Unit = {},
-    onDebugForceProChanged: (Boolean) -> Unit = {},
+    onOpenProUpgrade: (SubscriptionTier) -> Unit = {},
+    onDebugForceTierChanged: (String) -> Unit = {},
+    onRefreshSettings: () -> Unit = {},
     contactPickerState: ContactPickerState?,
     onSelectFolder: () -> Unit,
     onOpenContactsIncoming: () -> Unit,
@@ -291,24 +307,24 @@ fun SettingsContent(
                     }
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = if (proState.isProUnlocked) {
+                        color = if (proState.hasPlusAccess) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
                             MaterialTheme.colorScheme.surfaceContainerHigh
                         }
                     ) {
                         Text(
-                            text = if (proState.isProUnlocked) {
-                                stringResource(R.string.pro_badge_short)
-                            } else {
-                                stringResource(
+                            text = when (proState.tier) {
+                                SubscriptionTier.PRO -> stringResource(R.string.pro_badge_short)
+                                SubscriptionTier.PLUS -> stringResource(R.string.plus_badge_short)
+                                SubscriptionTier.FREE -> stringResource(
                                     R.string.pro_free_badge_short,
                                     ProEntitlement.FREE_RECORDING_LIMIT_MINUTES
                                 )
                             },
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (proState.isProUnlocked) {
+                            color = if (proState.hasPlusAccess) {
                                 MaterialTheme.colorScheme.onPrimaryContainer
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -334,17 +350,41 @@ fun SettingsContent(
                     onOpenContactsOutgoing = onOpenContactsOutgoing
                 )
             }
+            item {
+                TranscriptionSection(
+                    preferences = preferences,
+                    updateTrigger = updateTrigger,
+                    hasProAccess = proState.hasProAccess,
+                    onRequestProUpgrade = { onOpenProUpgrade(SubscriptionTier.PRO) },
+                    onRefreshSettings = onRefreshSettings
+                )
+            }
             item { AudioSection(preferences, updateTrigger, actions) }
-            item { SecuritySection(preferences, updateTrigger, actions) }
+            item {
+                SecuritySection(
+                    preferences = preferences,
+                    updateTrigger = updateTrigger,
+                    actions = actions,
+                    hasProAccess = proState.hasProAccess,
+                    onRequestProUpgrade = { onOpenProUpgrade(SubscriptionTier.PRO) },
+                    onRefreshSettings = onRefreshSettings
+                )
+            }
             item { VisualSection(preferences, updateTrigger, actions) }
-            item { AboutSection(versionString = actions.getAppVersion()) }
+            item {
+                AboutSection(
+                    versionString = actions.getAppVersion(),
+                    hasProAccess = proState.hasProAccess,
+                    onRequestProUpgrade = { onOpenProUpgrade(SubscriptionTier.PRO) }
+                )
+            }
             item {
                 DebugSection(
                     preferences = preferences,
                     updateTrigger = updateTrigger,
                     actions = actions,
                     onExportLogs = onExportLogs,
-                    onDebugForceProChanged = onDebugForceProChanged
+                    onDebugForceTierChanged = onDebugForceTierChanged
                 )
             }
             item {  } // extra padding at bottom
@@ -371,13 +411,79 @@ fun SettingsContent(
 /** Shows the app version, server version, clipboard buttons, and a GitHub link.
  */
 @Composable
-private fun AboutSection(versionString: String) {
+private fun AboutSection(
+    versionString: String,
+    hasProAccess: Boolean,
+    onRequestProUpgrade: () -> Unit
+) {
     val context = LocalContext.current
 
     var showLicensesDialog by remember() { mutableStateOf(false) }
     var showSponsorScreen by remember() { mutableStateOf(false) }
 
     SettingsSection(title = stringResource(R.string.settings_section_about)) {
+        // VIP Priority Support (CallReel Pro)
+        ListItem(
+            modifier = Modifier
+                .clickable {
+                    if (hasProAccess) {
+                        context.openVipSupportEmail(versionString)
+                    } else {
+                        onRequestProUpgrade()
+                    }
+                }
+                .semantics(mergeDescendants = true) {},
+            leadingContent = {
+                Icon(
+                    imageVector = Icons.Default.SupportAgent,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            headlineContent = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_vip_support_title),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Text(
+                            text = stringResource(R.string.pro_badge_short),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
+                        )
+                    }
+                }
+            },
+            supportingContent = {
+                Text(
+                    text = if (hasProAccess) {
+                        stringResource(R.string.settings_vip_support_desc_active)
+                    } else {
+                        stringResource(R.string.settings_vip_support_desc_gate)
+                    },
+                    style = MaterialTheme.typography.bodySmall
+                )
+            },
+            trailingContent = {
+                Icon(
+                    imageVector = if (hasProAccess) Icons.Default.ChevronRight else Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = if (hasProAccess) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
+                )
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+        )
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
+
         ListItem(
             headlineContent = { Text(versionString) },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent)
@@ -595,6 +701,161 @@ private fun VisualSection(preferences: AppPreferences, updateTrigger: Int, actio
     }
 }
 
+/** Shows On-Device AI Transcription settings (NVIDIA Parakeet TDT 0.6B v2 · CallReel Pro). */
+@Composable
+private fun TranscriptionSection(
+    preferences: AppPreferences,
+    updateTrigger: Int,
+    hasProAccess: Boolean,
+    onRequestProUpgrade: () -> Unit,
+    onRefreshSettings: () -> Unit
+) {
+    val context = LocalContext.current
+    val isPreview = LocalInspectionMode.current
+    val modelManager = remember(context, isPreview) {
+        if (isPreview) null else ParakeetModelManager.getInstance(context)
+    }
+    val modelState by (modelManager?.state?.collectAsState() ?: remember { mutableStateOf<ParakeetModelState>(ParakeetModelState.NotInstalled) })
+    val autoTranscribe = remember(updateTrigger) { preferences.isAutoTranscribeEnabled() }
+
+    SettingsSection(title = stringResource(R.string.settings_section_transcription)) {
+        ListItem(
+            leadingContent = {
+                Icon(
+                    imageVector = Icons.Default.AutoAwesome,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            headlineContent = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.transcription_model_title),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Text(
+                            text = stringResource(R.string.pro_badge_short),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
+                        )
+                    }
+                }
+            },
+            supportingContent = {
+                Text(
+                    text = when (val state = modelState) {
+                        is ParakeetModelState.NotInstalled -> if (hasProAccess) {
+                            stringResource(R.string.transcription_model_not_installed)
+                        } else {
+                            stringResource(R.string.transcription_pro_gate_desc)
+                        }
+                        is ParakeetModelState.Downloading -> {
+                            val pct = state.progress?.let { " (${(it * 100).toInt()}%)" }.orEmpty()
+                            "${state.message}$pct"
+                        }
+                        is ParakeetModelState.Ready -> stringResource(R.string.transcription_model_ready)
+                        is ParakeetModelState.Error -> state.reason
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (modelState is ParakeetModelState.Error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+        )
+
+        val currentModelState = modelState
+        if (currentModelState is ParakeetModelState.Downloading) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (currentModelState.progress != null) {
+                    LinearProgressIndicator(
+                        progress = { currentModelState.progress },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                OutlinedButton(
+                    onClick = { modelManager?.cancelDownload() },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.general_cancel))
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (currentModelState is ParakeetModelState.Ready) {
+                    OutlinedButton(
+                        onClick = { modelManager?.deleteModel() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.transcription_delete_model))
+                    }
+                } else {
+                    Button(
+                        onClick = {
+                            if (hasProAccess) {
+                                modelManager?.startDownload()
+                            } else {
+                                onRequestProUpgrade()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(
+                            imageVector = if (hasProAccess) Icons.Default.Download else Icons.Default.Lock,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(stringResource(R.string.transcription_download_button))
+                    }
+                }
+            }
+        }
+
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp), thickness = 0.5.dp)
+
+        ToggleListItem(
+            label = stringResource(R.string.transcription_auto_title),
+            description = if (hasProAccess) {
+                stringResource(R.string.transcription_auto_desc)
+            } else {
+                stringResource(R.string.transcription_pro_gate_desc)
+            },
+            checked = hasProAccess && autoTranscribe,
+            onCheckedChange = { wantEnabled ->
+                if (!hasProAccess) {
+                    onRequestProUpgrade()
+                } else {
+                    preferences.setAutoTranscribeEnabled(wantEnabled)
+                    onRefreshSettings()
+                }
+            }
+        )
+    }
+}
+
 /** Shows the security settings.
  *
  * @param preferences   The [AppPreferences] instance to read data from.
@@ -602,13 +863,104 @@ private fun VisualSection(preferences: AppPreferences, updateTrigger: Int, actio
  * @param actions       Implementation of [SettingsActions] to handle user interaction.
  */
 @Composable
-private fun SecuritySection(preferences: AppPreferences, updateTrigger: Int, actions: SettingsActions) {
+private fun SecuritySection(
+    preferences: AppPreferences,
+    updateTrigger: Int,
+    actions: SettingsActions,
+    hasProAccess: Boolean,
+    onRequestProUpgrade: () -> Unit,
+    onRefreshSettings: () -> Unit
+) {
     val autoManageShizuku = remember(updateTrigger) { preferences.isShizukuAutoManageEnabled() }
     val shizukuStartOnRecord = remember(updateTrigger) { preferences.isShizukuStartOnRecordEnabled() }
     val shizukuKeepAlive = remember(updateTrigger) { preferences.isShizukuKeepAliveEnabled() }
     val shizukuAuthKey = remember(updateTrigger) { preferences.getShizukuAuthKey() }
+    val isPinEnabled = remember(updateTrigger) {
+        preferences.isPinLockEnabled() && PinManager.hasPinConfigured(preferences)
+    }
+    var pinDialogMode by remember { mutableStateOf<PinSetupMode?>(null) }
 
     SettingsSection(title = stringResource(R.string.settings_section_security)) {
+        // App PIN Lock Protection (CallReel Pro)
+        ListItem(
+            modifier = Modifier
+                .clickable {
+                    if (!hasProAccess) {
+                        onRequestProUpgrade()
+                    } else {
+                        pinDialogMode = if (isPinEnabled) PinSetupMode.DISABLE else PinSetupMode.CREATE
+                    }
+                }
+                .semantics(mergeDescendants = true) {},
+            leadingContent = {
+                Icon(
+                    imageVector = Icons.Default.Lock,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            headlineContent = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_pin_lock_title),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Text(
+                            text = stringResource(R.string.pro_badge_short),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
+                        )
+                    }
+                }
+            },
+            supportingContent = {
+                Text(
+                    text = if (hasProAccess) {
+                        stringResource(R.string.settings_pin_lock_desc)
+                    } else {
+                        stringResource(R.string.settings_pin_lock_desc_pro_gate)
+                    },
+                    style = MaterialTheme.typography.bodySmall
+                )
+            },
+            trailingContent = {
+                Switch(
+                    checked = hasProAccess && isPinEnabled,
+                    onCheckedChange = { wantEnabled ->
+                        if (!hasProAccess) {
+                            onRequestProUpgrade()
+                        } else {
+                            pinDialogMode = if (wantEnabled) PinSetupMode.CREATE else PinSetupMode.DISABLE
+                        }
+                    }
+                )
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+        )
+
+        if (hasProAccess && isPinEnabled) {
+            ListItem(
+                modifier = Modifier
+                    .clickable { pinDialogMode = PinSetupMode.CHANGE }
+                    .semantics(mergeDescendants = true) {},
+                headlineContent = { Text(stringResource(R.string.settings_pin_change_title)) },
+                supportingContent = { Text(stringResource(R.string.settings_pin_change_desc), style = MaterialTheme.typography.bodySmall) },
+                trailingContent = { Icon(Icons.Default.ChevronRight, contentDescription = null) },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+            )
+        }
+
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp), thickness = 0.5.dp)
+
         ToggleListItem(
             label           = stringResource(R.string.settings_shizuku_auto_manage),
             checked         = autoManageShizuku,
@@ -686,6 +1038,24 @@ private fun SecuritySection(preferences: AppPreferences, updateTrigger: Int, act
                 )
             }
         }
+    }
+
+    pinDialogMode?.let { mode ->
+        PinSetupDialog(
+            mode = mode,
+            onVerifyCurrentPin = { candidate -> PinManager.verifyStoredPin(preferences, candidate) },
+            onPinConfirmed = { newPin ->
+                PinManager.saveAndEnablePin(preferences, newPin)
+                pinDialogMode = null
+                onRefreshSettings()
+            },
+            onPinDisabled = {
+                PinManager.disableAndClearPin(preferences)
+                pinDialogMode = null
+                onRefreshSettings()
+            },
+            onDismiss = { pinDialogMode = null }
+        )
     }
 }
 
@@ -1075,7 +1445,7 @@ private fun DebugSection(
     updateTrigger: Int,
     actions: SettingsActions,
     onExportLogs: () -> Unit,
-    onDebugForceProChanged: (Boolean) -> Unit = {}
+    onDebugForceTierChanged: (String) -> Unit = {}
 ) {
     val isDebugEnabled = remember(updateTrigger) { preferences.isDebugEnabled() }
     val debugCallerNumber = remember(updateTrigger) { preferences.getDebugCallerNumber() }
@@ -1215,12 +1585,18 @@ private fun DebugSection(
                 )
                 DebugActionGrid(actions)
                 if (BuildConfig.DEBUG) {
-                    val debugForcePro = remember(updateTrigger) { preferences.isDebugForceProEnabled() }
-                    ToggleListItem(
-                        label = stringResource(R.string.settings_debug_force_pro),
-                        description = stringResource(R.string.settings_debug_force_pro_description),
-                        checked = debugForcePro,
-                        onCheckedChange = onDebugForceProChanged
+                    val debugTierKey = remember(updateTrigger) { preferences.getDebugForceTierKey() }
+                    val debugTierOptions = listOf(
+                        OptionItem("live", stringResource(R.string.settings_debug_tier_live)),
+                        OptionItem("free", stringResource(R.string.settings_debug_tier_free)),
+                        OptionItem("plus", stringResource(R.string.settings_debug_tier_plus)),
+                        OptionItem("pro", stringResource(R.string.settings_debug_tier_pro))
+                    )
+                    M3DropdownField(
+                        label = stringResource(R.string.settings_debug_force_tier),
+                        selected = debugTierOptions.find { it.key == debugTierKey } ?: debugTierOptions.first(),
+                        options = debugTierOptions,
+                        onOptionSelected = { onDebugForceTierChanged(it.key) }
                     )
                 }
             }

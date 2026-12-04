@@ -31,6 +31,8 @@ import com.kitsumed.shizucallrecorder.services.recording.video.VideoTrigger
 import com.kitsumed.shizucallrecorder.services.recording.video.VideoTriggerPolicy
 import com.kitsumed.shizucallrecorder.integrations.drive.GoogleDriveBackupManager
 import com.kitsumed.shizucallrecorder.integrations.shizuku.ShizukuConnectionManager
+import com.kitsumed.shizucallrecorder.transcription.ParakeetModelManager
+import com.kitsumed.shizucallrecorder.transcription.TranscriptionManager
 import com.kitsumed.shizucallrecorder.integrations.shizuku.VideoShellConnectionManager
 import com.kitsumed.shizucallrecorder.utils.AppLogger
 import kotlinx.coroutines.CoroutineScope
@@ -412,9 +414,9 @@ class RecordingForegroundService : Service() {
 
         AppLogger.i("The recording session has been started successfully. Service state updated to Active.")
 
-        // Enforce the 5-minute active recording limit for free-tier users.
+        // Enforce the 5-minute active recording limit for free-tier users (lifted on Plus & Pro).
         freeLimitController?.stop()
-        freeLimitController = if (!BillingManager.getInstance(applicationContext).isProUnlocked()) {
+        freeLimitController = if (!BillingManager.getInstance(applicationContext).hasPlusAccess()) {
             AppLogger.i("Free tier active: enforcing ${ProEntitlement.FREE_RECORDING_LIMIT_MINUTES}-minute recording limit for this call.")
             FreeLimitCountdownController(
                 scope = serviceScope,
@@ -600,13 +602,23 @@ class RecordingForegroundService : Service() {
         activeSession.release()
         videoShellManager.unbind(remove = false)
 
-        // If the user enabled automatic Google Drive backup, enqueue background upload safely outside service lifecycle.
-        if (appPreferences.isGoogleDriveAutoUploadEnabled()) {
+        val billingManager = BillingManager.getInstance(applicationContext)
+
+        // CallReel Plus+: automatic Google Drive backup after call finishes.
+        if (billingManager.hasPlusAccess() && appPreferences.isGoogleDriveAutoUploadEnabled()) {
             GoogleDriveBackupManager.enqueuePostCallUpload(
                 context = applicationContext,
                 audioUri = activeSession.currentRecordingUri,
                 videoUri = activeSession.currentVideoUri
             )
+        }
+
+        // CallReel Pro: automatic on-device Parakeet transcription after call finishes.
+        if (billingManager.hasProAccess() && appPreferences.isAutoTranscribeEnabled()) {
+            val audioUri = activeSession.currentRecordingUri
+            if (audioUri != null && ParakeetModelManager.getInstance(applicationContext).getReadyModelDir() != null) {
+                TranscriptionManager.getInstance(applicationContext).transcribe(audioUri)
+            }
         }
 
         // If the user has enabled post-recording file actions, show a notification with options.

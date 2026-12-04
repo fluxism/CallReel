@@ -334,44 +334,112 @@
     <string name="settings_open_website">Website</string>
     <string name="settings_open_privacy_policy">Privacy Policy</string>
 
-    <!-- CallReel Pro & Billing -->
+    <!-- CallReel Plus & Pro Subscriptions -->
     <string name="pro_badge_short">PRO</string>
+    <string name="plus_badge_short">PLUS</string>
     <string name="pro_free_badge_short">FREE · %1$d MIN</string>
-    <string name="pro_pill_label">CALLREEL PRO</string>
+    <string name="pro_pill_label">CALLREEL PLANS</string>
     <string name="pro_banner_active_title">CallReel Pro Active</string>
-    <string name="pro_banner_active_subtitle">Unlimited audio &amp; video call recording unlocked on your Google Account.</string>
+    <string name="pro_banner_active_subtitle">Unlimited recording, Google Drive backup, Parakeet AI transcription, PIN lock &amp; VIP Support.</string>
+    <string name="plus_banner_active_title">CallReel Plus Active</string>
+    <string name="plus_banner_active_subtitle">Unlimited recording &amp; Google Drive backup unlocked. Upgrade to Pro for Parakeet AI transcription, PIN lock &amp; VIP Support.</string>
+    <string name="plus_banner_upgrade_to_pro_button">Upgrade to Pro — %1$s</string>
     <string name="pro_banner_free_badge">FREE VERSION · %1$d MIN / CALL</string>
-    <string name="pro_banner_upgrade_title">Unlock Unlimited Recording</string>
-    <string name="pro_banner_upgrade_subtitle">Free recordings stop cleanly at %1$d minutes. Pay once to unlock unlimited audio and video calls forever.</string>
-    <string name="pro_unlock_button_with_price">Unlock CallReel Pro — %1$s</string>
-    <string name="pro_unlock_cta_short">Unlock Pro</string>
-    <string name="pro_purchase_pending_button">Purchase Pending…</string>
-    <string name="pro_dialog_headline">Record Without Limits</string>
-    <string name="pro_dialog_subheadline">One-time purchase. No subscriptions, no cloud uploads, no ads.</string>
-    <string name="pro_benefit_unlimited_title">Unlimited Call Duration</string>
-    <string name="pro_benefit_unlimited_desc">Remove the %1$d-minute per-call limit on both audio and video recordings.</string>
-    <string name="pro_benefit_video_title">Full Video Call Capture</string>
-    <string name="pro_benefit_video_desc">Record entire WhatsApp and Android Telecom video calls into H.264 MP4 files (Android 14+).</string>
-    <string name="pro_benefit_account_title">Yours Across Your Devices</string>
-    <string name="pro_benefit_account_desc">Linked to your Google Account with instant purchase restoration on reinstall or phone upgrade.</string>
-    <string name="pro_benefit_privacy_title">100% On-Device &amp; Private</string>
-    <string name="pro_benefit_privacy_desc">Zero servers, zero tracking, zero ads. Recordings stay strictly in the folder you choose.</string>
-    <string name="pro_one_time_reassurance">One-time payment via Google Play · No recurring charges</string>
-    <string name="pro_restore_purchase">Restore Purchase</string>
+    <string name="pro_banner_upgrade_title">Upgrade to Plus or Pro</string>
+    <string name="pro_banner_upgrade_subtitle">Free recordings stop cleanly at %1$d minutes. Subscribe to Plus for unlimited calls &amp; Drive backup, or Pro for AI transcription, PIN lock &amp; VIP Support.</string>
+    <string name="pro_unlock_button_with_price">Subscribe to CallReel Pro — %1$s</string>
+    <string name="plus_unlock_button_with_price">Subscribe to CallReel Plus — %1$s</string>
+    <string name="pro_view_plans_button">View Plans (from %1$s)</string>
+    <string name="pro_unlock_cta_short">Upgrade</string>
+    <string name="pro_purchase_pending_button">Subscription Pending…</string>
+    <string name="pro_dialog_headline">Choose Your CallReel Plan</string>
+    <string name="pro_dialog_subheadline">Annual subscriptions billed via Google Play. Cancel anytime in Google Play Subscriptions.</string>
+    <string name="plan_plus_name">CallReel Plus</string>
+    <string name="plan_plus_tagline">Unlimited calls + Google Drive backup</string>
+    <string name="plan_pro_name">CallReel Pro</string>
+    <string name="plan_pro_tagline">Everything in Plus + AI transcription, PIN lock &amp; VIP Support</string>
+    <string name="plan_best_value_badge">BEST VALUE</string>
+    <string name="plan_current_badge">CURRENT PLAN</string>
+    <string name="plan_included_label">Included</string>
+    <string name="pro_benefit_unlimited_title">Unlimited Call &amp; Video Duration</string>
+    <string name="pro_benefit_unlimited_desc">Remove the %1$d-minute per-call limit on both audio and video call recordings.</string>
+    <string name="pro_benefit_drive_title">Save to Google Drive</string>
+    <string name="pro_benefit_drive_desc">Automatically back up finished calls or upload any recording to your own Google Drive folder.</string>
+    <string name="pro_benefit_transcription_title">On-Device AI Transcription (Parakeet)</string>
+    <string name="pro_benefit_transcription_desc">Transcribe recorded calls privately on your phone with NVIDIA Parakeet TDT 0.6B — zero cloud uploads.</string>
+    <string name="pro_benefit_pin_title">PIN Lock Protection</string>
+    <string name="pro_benefit_pin_desc">Require a 4-digit PIN whenever CallReel opens to keep your call recordings private.</string>
+    <string name="pro_benefit_vip_title">VIP Priority Support</string>
+    <string name="pro_benefit_vip_desc">Direct priority support from the CallReel team with faster troubleshooting and setup help.</string>
+    <string name="pro_subscription_reassurance">Auto-renews annually via Google Play unless canceled at least 24 hours before renewal. Manage or cancel anytime in Google Play.</string>
+    <string name="pro_manage_subscription">Manage Subscription</string>
+    <string name="pro_restore_purchase">Restore Purchases</string>
     <string name="pro_continue_free">Continue Free</string>
-    <string name="pro_already_unlocked_label">CallReel Pro is Unlocked</string>
-    <string name="pro_feedback_success">Thank you! CallReel Pro is now unlocked with unlimited recording.</string>
-    <string name="pro_feedback_pending">Your purchase is pending payment confirmation. CallReel Pro will unlock automatically once Google Play completes it.</string>
-    <string name="pro_feedback_canceled">Purchase canceled. You can upgrade anytime.</string>
-    <string name="pro_feedback_restored">Welcome back! Your CallReel Pro license has been restored.</string>
-    <string name="pro_feedback_nothing_to_restore">No previous CallReel Pro purchase was found on this Google Account.</string>
+    <string name="pro_already_unlocked_label">CallReel Pro is Active</string>
+    <string name="pro_feedback_success">Thank you! Your CallReel subscription is now active.</string>
+    <string name="pro_feedback_pending">Your subscription is pending payment confirmation. Features will unlock automatically once Google Play completes it.</string>
+    <string name="pro_feedback_canceled">Subscription canceled. You can upgrade anytime.</string>
+    <string name="pro_feedback_restored">Welcome back! Your CallReel subscription has been restored.</string>
+    <string name="pro_feedback_nothing_to_restore">No active CallReel subscription was found on this Google Account.</string>
     <string name="pro_feedback_store_unavailable">Google Play Billing is unavailable right now. Make sure you are signed into Google Play and connected to the internet.</string>
-    <string name="pro_feedback_error">Could not complete the purchase right now. Please try again shortly.</string>
+    <string name="pro_feedback_error">Could not complete the subscription right now. Please try again shortly.</string>
     <string name="pro_free_limit_warning_toast">Free limit: %1$d seconds remaining in this recording.</string>
     <string name="pro_free_limit_notification_title">%1$d-minute free limit reached</string>
-    <string name="pro_free_limit_notification_body">Your %1$d-minute recording was saved. Tap to unlock CallReel Pro for unlimited calls.</string>
-    <string name="settings_debug_force_pro">Simulate Pro unlocked (debug)</string>
-    <string name="settings_debug_force_pro_description">Debug-only toggle to test unlimited recording without a Play Billing transaction.</string>
+    <string name="pro_free_limit_notification_body">Your %1$d-minute recording was saved. Tap to upgrade to CallReel Plus or Pro for unlimited calls.</string>
+    <string name="settings_debug_force_tier">Simulate Subscription Tier (debug)</string>
+    <string name="settings_debug_tier_live">Live (Google Play)</string>
+    <string name="settings_debug_tier_free">Force Free</string>
+    <string name="settings_debug_tier_plus">Force Plus ($19.99/yr)</string>
+    <string name="settings_debug_tier_pro">Force Pro ($29.99/yr)</string>
+
+    <!-- PIN Lock Protection (Pro) -->
+    <string name="settings_pin_lock_title">PIN Protection</string>
+    <string name="settings_pin_lock_desc">Require a 4-digit PIN whenever you open CallReel.</string>
+    <string name="settings_pin_lock_desc_pro_gate">CallReel Pro feature · Require a 4-digit PIN to open CallReel.</string>
+    <string name="settings_pin_change_title">Change PIN</string>
+    <string name="settings_pin_change_desc">Update your 4-digit app lock PIN.</string>
+    <string name="pin_lock_title">CallReel Locked</string>
+    <string name="pin_lock_subtitle">Enter your 4-digit PIN to continue.</string>
+    <string name="pin_lock_cooldown">Too many attempts. Try again in %1$ds.</string>
+    <string name="pin_create_title">Set a 4-Digit PIN</string>
+    <string name="pin_create_subtitle">You will be asked for this PIN whenever you open CallReel.</string>
+    <string name="pin_confirm_title">Confirm Your PIN</string>
+    <string name="pin_confirm_subtitle">Re-enter your 4-digit PIN to confirm.</string>
+    <string name="pin_verify_current_title">Enter Current PIN</string>
+    <string name="pin_verify_current_subtitle">Verify your current 4-digit PIN first.</string>
+    <string name="pin_disable_title">Disable PIN Protection</string>
+    <string name="pin_error_incorrect">Incorrect PIN. Try again.</string>
+    <string name="pin_error_mismatch">PINs did not match. Please try again.</string>
+    <string name="pin_backspace">Delete digit</string>
+    <string name="pin_enabled_toast">PIN protection enabled.</string>
+    <string name="pin_disabled_toast">PIN protection disabled.</string>
+
+    <!-- On-Device AI Transcription (Parakeet · Pro) -->
+    <string name="settings_section_transcription">On-Device Transcription</string>
+    <string name="transcription_model_title">NVIDIA Parakeet TDT 0.6B v2</string>
+    <string name="transcription_model_badge">NVIDIA Parakeet TDT 0.6B · 100% On-Device</string>
+    <string name="transcription_model_not_installed">Not downloaded (~460 MB download, runs offline)</string>
+    <string name="transcription_model_ready">Ready on device · 100% offline</string>
+    <string name="transcription_download_prompt">Download the NVIDIA Parakeet TDT 0.6B v2 speech model once (~460 MB, Wi-Fi recommended). After that, every call is transcribed privately on your phone with zero cloud uploads.</string>
+    <string name="transcription_download_button">Download Parakeet Model (~460 MB)</string>
+    <string name="transcription_delete_model">Remove Model</string>
+    <string name="transcription_auto_title">Auto-transcribe finished calls</string>
+    <string name="transcription_auto_desc">Automatically transcribe each call on-device after it finishes (requires Parakeet model).</string>
+    <string name="transcription_pro_gate_desc">CallReel Pro feature · Transcribe calls privately on-device with NVIDIA Parakeet.</string>
+    <string name="transcription_action_transcribe">Transcribe (On-Device)</string>
+    <string name="transcription_action_view">View Transcript</string>
+    <string name="transcription_badge_done">Transcript</string>
+    <string name="transcription_on_device_note">Running locally on your phone with sherpa-onnx &amp; NVIDIA Parakeet. No audio leaves your device.</string>
+    <string name="transcription_retry_button">Retry Transcription</string>
+    <string name="transcription_copy">Copy</string>
+    <string name="transcription_copied">Transcript copied to clipboard.</string>
+    <string name="transcription_rerun">Re-transcribe</string>
+
+    <!-- VIP Priority Support (Pro) -->
+    <string name="settings_vip_support_title">VIP Priority Support</string>
+    <string name="settings_vip_support_desc_active">Direct priority email support included with CallReel Pro.</string>
+    <string name="settings_vip_support_desc_gate">CallReel Pro feature · Direct priority setup &amp; troubleshooting support.</string>
+    <string name="settings_vip_support_button">Contact VIP Support</string>
 
     <!-- Home Screen (Audio, Video & Built-In Players) -->
     <string name="home_tab_audio">Audio</string>
@@ -397,10 +465,11 @@
     <string name="home_video_open_external">Open in external player</string>
     <string name="home_enable_recordings_hint">Enable recordings</string>
 
-    <!-- Google Drive Backup -->
+    <!-- Google Drive Backup (CallReel Plus) -->
     <string name="drive_save_switch_title">Save to Google Drive</string>
     <string name="drive_save_switch_subtitle_on">Auto-uploading new calls to CallReel Recordings</string>
     <string name="drive_save_switch_subtitle_off">Off · Recordings stay on this device only</string>
+    <string name="drive_save_switch_subtitle_plus_gate">CallReel Plus feature · Auto-back up recordings to Google Drive</string>
     <string name="drive_action_save_to_drive">Save to Google Drive</string>
     <string name="drive_synced_badge">Saved to Google Drive</string>
     <string name="drive_auto_backup_enabled_msg">Google Drive backup enabled. New recordings will upload automatically.</string>

@@ -38,3 +38,9 @@
   v(...);
   java.lang.String getCallerTag(); # Needed because this is used as a parameter the v() method above
 }
+
+# sherpa-onnx JNI layer looks up config and result classes, fields, and constructors by name.
+-keep class com.k2fsa.sherpa.onnx.** { *; }
+
+# Apache commons-compress (used only for .tar.bz2 speech model extraction) references optional codecs.
+-dontwarn org.apache.commons.compress.**

@@ -93,6 +93,43 @@ fun Context.openShizukuSetupGuide() {
     launchSmartIntent(Intent(Intent.ACTION_VIEW).apply { data = AppUrls.SHIZUKU_SETUP_GUIDE.toUri() })
 }
 
+/** Opens Google Play's subscription management screen. */
+fun Context.openPlaySubscriptions() {
+    launchSmartIntent(Intent(Intent.ACTION_VIEW).apply { data = AppUrls.PLAY_SUBSCRIPTIONS.toUri() })
+}
+
+/**
+ * Opens an email composer pre-addressed to CallReel Pro VIP Support with device details,
+ * falling back to the online support page if no email app is installed.
+ */
+fun Context.openVipSupportEmail(appVersion: String) {
+    val subject = "[CallReel Pro VIP Support] $appVersion"
+    val body = buildString {
+        appendLine("Hi CallReel VIP Support,")
+        appendLine()
+        appendLine("Describe your question or issue below:")
+        appendLine()
+        appendLine("---")
+        appendLine("App: CallReel $appVersion")
+        appendLine("Device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+        appendLine("Android: ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT})")
+    }
+    val mailtoUri = Uri.Builder()
+        .scheme("mailto")
+        .opaquePart(AppUrls.VIP_SUPPORT_EMAIL)
+        .build()
+    val emailIntent = Intent(Intent.ACTION_SENDTO, mailtoUri).apply {
+        putExtra(Intent.EXTRA_EMAIL, arrayOf(AppUrls.VIP_SUPPORT_EMAIL))
+        putExtra(Intent.EXTRA_SUBJECT, subject)
+        putExtra(Intent.EXTRA_TEXT, body)
+    }
+    try {
+        launchSmartIntent(emailIntent)
+    } catch (_: Exception) {
+        launchSmartIntent(Intent(Intent.ACTION_VIEW).apply { data = AppUrls.SUPPORT_PAGE.toUri() })
+    }
+}
+
 /** Opens the project GitHub page in the browser. */
 fun Context.openGithub() {
     launchSmartIntent(Intent(Intent.ACTION_VIEW).apply { data = AppUrls.GITHUB_REPOSITORY.toUri() })

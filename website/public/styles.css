@@ -769,16 +769,22 @@ h2 {
   text-wrap: pretty;
 }
 
-/* Pricing 3-Column Split */
+/* Pricing Section: Intro + 3-Column Tier Grid */
 .pricing-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.pricing-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.9fr) minmax(0, 1.05fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.35rem;
   align-items: stretch;
 }
 
-@media (max-width: 58rem) {
-  .pricing-layout {
+@media (max-width: 62rem) {
+  .pricing-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -786,17 +792,45 @@ h2 {
 .pricing-intro {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding-inline-end: 0.5rem;
+  max-inline-size: 62ch;
 }
 
 .pricing-intro p {
   margin: 0;
   color: var(--text-body);
-  font-size: 0.96rem;
+  font-size: 0.98rem;
   line-height: 1.62;
-  max-inline-size: 40ch;
   text-wrap: pretty;
+}
+
+.price-period {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0;
+}
+
+.btn-secondary-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  inline-size: 100%;
+  padding-block: 0.78rem;
+  padding-inline: 1.15rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--primary);
+  color: var(--primary);
+  background: transparent;
+  font-weight: 700;
+  font-size: 0.92rem;
+  text-decoration: none;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.btn-secondary-outline:hover {
+  background: var(--primary);
+  color: #fff;
 }
 
 .price-card {

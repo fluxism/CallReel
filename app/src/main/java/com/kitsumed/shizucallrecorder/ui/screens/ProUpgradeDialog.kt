@@ -12,6 +12,7 @@ package com.kitsumed.shizucallrecorder.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,12 +32,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AllInclusive
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -46,17 +48,24 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -66,135 +75,200 @@ import com.kitsumed.shizucallrecorder.R
 import com.kitsumed.shizucallrecorder.billing.BillingFeedback
 import com.kitsumed.shizucallrecorder.billing.ProEntitlement
 import com.kitsumed.shizucallrecorder.billing.ProState
+import com.kitsumed.shizucallrecorder.billing.SubscriptionTier
+import com.kitsumed.shizucallrecorder.system.openPlaySubscriptions
 import com.kitsumed.shizucallrecorder.ui.theme.CallReelCoralRecord
 import com.kitsumed.shizucallrecorder.ui.theme.CallReelIndigoHeroEnd
 import com.kitsumed.shizucallrecorder.ui.theme.CallReelIndigoHeroStart
 
 /**
- * Compact status / upgrade card pinned at the top of the Settings screen.
+ * Compact subscription status / upgrade card pinned at the top of the Settings screen.
  */
 @Composable
 fun ProStatusBanner(
     proState: ProState,
-    onUpgradeClick: () -> Unit,
+    onUpgradeClick: (SubscriptionTier) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (proState.isProUnlocked) {
-        Surface(
-            modifier = modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-            tonalElevation = 1.dp
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Verified,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.pro_banner_active_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Text(
-                        text = stringResource(R.string.pro_banner_active_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                    )
-                }
-            }
-        }
-    } else {
-        val heroBrush = Brush.linearGradient(
-            colors = listOf(CallReelIndigoHeroStart, CallReelIndigoHeroEnd)
-        )
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(heroBrush)
-                .border(
-                    width = 1.dp,
-                    color = Color.White.copy(alpha = 0.14f),
-                    shape = RoundedCornerShape(22.dp)
-                )
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+    when (proState.tier) {
+        SubscriptionTier.PRO -> {
+            Surface(
+                modifier = modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                tonalElevation = 1.dp
             ) {
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
-                            .background(CallReelCoralRecord)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Verified,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.pro_banner_active_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            text = stringResource(R.string.pro_banner_active_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                        )
+                    }
+                }
+            }
+        }
+
+        SubscriptionTier.PLUS -> {
+            Surface(
+                modifier = modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                tonalElevation = 1.dp
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Verified,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.plus_banner_active_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = stringResource(R.string.plus_banner_active_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                            )
+                        }
+                    }
+                    Button(
+                        onClick = { onUpgradeClick(SubscriptionTier.PRO) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.plus_banner_upgrade_to_pro_button, proState.proFormattedPrice),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+
+        SubscriptionTier.FREE -> {
+            val heroBrush = Brush.linearGradient(
+                colors = listOf(CallReelIndigoHeroStart, CallReelIndigoHeroEnd)
+            )
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(heroBrush)
+                    .border(
+                        width = 1.dp,
+                        color = Color.White.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(22.dp)
                     )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(CallReelCoralRecord)
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.pro_banner_free_badge,
+                                ProEntitlement.FREE_RECORDING_LIMIT_MINUTES
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFD6D5FF)
+                        )
+                    }
+
+                    Text(
+                        text = stringResource(R.string.pro_banner_upgrade_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+
                     Text(
                         text = stringResource(
-                            R.string.pro_banner_free_badge,
+                            R.string.pro_banner_upgrade_subtitle,
                             ProEntitlement.FREE_RECORDING_LIMIT_MINUTES
                         ),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFFD6D5FF)
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFFC9C8EE)
                     )
-                }
 
-                Text(
-                    text = stringResource(R.string.pro_banner_upgrade_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-
-                Text(
-                    text = stringResource(
-                        R.string.pro_banner_upgrade_subtitle,
-                        ProEntitlement.FREE_RECORDING_LIMIT_MINUTES
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFFC9C8EE)
-                )
-
-                Button(
-                    onClick = onUpgradeClick,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = CallReelCoralRecord,
-                        contentColor = Color.White
-                    )
-                ) {
-                    Text(
-                        text = stringResource(R.string.pro_unlock_button_with_price, proState.formattedPrice),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(vertical = 4.dp)
-                    )
+                    Button(
+                        onClick = { onUpgradeClick(SubscriptionTier.PRO) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CallReelCoralRecord,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text(
+                            text = stringResource(R.string.pro_view_plans_button, proState.plusFormattedPrice),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                    }
                 }
             }
         }
@@ -202,16 +276,28 @@ fun ProStatusBanner(
 }
 
 /**
- * Full-screen Material 3 modal presenting CallReel Pro benefits, one-time pricing,
- * Google Play purchase flow, and purchase restoration.
+ * Full-screen Material 3 subscription selector presenting CallReel Plus ($19.99/yr) and
+ * CallReel Pro ($29.99/yr), feature comparison, Google Play subscription checkout, and restore.
  */
 @Composable
 fun ProUpgradeDialog(
     proState: ProState,
-    onPurchaseClick: () -> Unit,
+    initialSelectedTier: SubscriptionTier = SubscriptionTier.PRO,
+    onSubscribeClick: (SubscriptionTier) -> Unit,
     onRestoreClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    var selectedTier by remember(initialSelectedTier, proState.tier) {
+        mutableStateOf(
+            when {
+                proState.tier == SubscriptionTier.PLUS -> SubscriptionTier.PRO
+                initialSelectedTier == SubscriptionTier.PLUS -> SubscriptionTier.PLUS
+                else -> SubscriptionTier.PRO
+            }
+        )
+    }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -254,7 +340,7 @@ fun ProUpgradeDialog(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 24.dp, bottom = 16.dp),
+                            .padding(top = 24.dp, bottom = 14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Row(
@@ -279,7 +365,7 @@ fun ProUpgradeDialog(
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
 
                         Text(
                             text = stringResource(R.string.pro_dialog_headline),
@@ -289,7 +375,7 @@ fun ProUpgradeDialog(
                             textAlign = TextAlign.Center
                         )
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
 
                         Text(
                             text = stringResource(R.string.pro_dialog_subheadline),
@@ -304,9 +390,9 @@ fun ProUpgradeDialog(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 20.dp)
+                        .padding(horizontal = 20.dp, vertical = 18.dp)
                         .navigationBarsPadding(),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     // Feedback banner if any
                     val feedbackText = when (proState.feedback) {
@@ -345,7 +431,36 @@ fun ProUpgradeDialog(
                         }
                     }
 
-                    // Benefit cards
+                    // Plan Selector Cards: CallReel Plus ($19.99/yr) & CallReel Pro ($29.99/yr)
+                    PlanChoiceCard(
+                        title = stringResource(R.string.plan_pro_name),
+                        tagline = stringResource(R.string.plan_pro_tagline),
+                        price = proState.proFormattedPrice,
+                        badge = if (proState.tier == SubscriptionTier.PRO) {
+                            stringResource(R.string.plan_current_badge)
+                        } else {
+                            stringResource(R.string.plan_best_value_badge)
+                        },
+                        selected = selectedTier == SubscriptionTier.PRO,
+                        enabled = proState.tier != SubscriptionTier.PRO,
+                        onClick = { selectedTier = SubscriptionTier.PRO }
+                    )
+
+                    PlanChoiceCard(
+                        title = stringResource(R.string.plan_plus_name),
+                        tagline = stringResource(R.string.plan_plus_tagline),
+                        price = proState.plusFormattedPrice,
+                        badge = if (proState.tier == SubscriptionTier.PLUS) {
+                            stringResource(R.string.plan_current_badge)
+                        } else {
+                            null
+                        },
+                        selected = selectedTier == SubscriptionTier.PLUS,
+                        enabled = proState.tier == SubscriptionTier.FREE,
+                        onClick = { selectedTier = SubscriptionTier.PLUS }
+                    )
+
+                    // Feature Breakdown Card
                     Card(
                         shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(
@@ -354,8 +469,8 @@ fun ProUpgradeDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             ProBenefitRow(
                                 icon = Icons.Default.AllInclusive,
@@ -363,31 +478,47 @@ fun ProUpgradeDialog(
                                 subtitle = stringResource(
                                     R.string.pro_benefit_unlimited_desc,
                                     ProEntitlement.FREE_RECORDING_LIMIT_MINUTES
-                                )
+                                ),
+                                tierTag = stringResource(R.string.plus_badge_short),
+                                included = true
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                             ProBenefitRow(
-                                icon = Icons.Default.Videocam,
-                                title = stringResource(R.string.pro_benefit_video_title),
-                                subtitle = stringResource(R.string.pro_benefit_video_desc)
+                                icon = Icons.Default.CloudUpload,
+                                title = stringResource(R.string.pro_benefit_drive_title),
+                                subtitle = stringResource(R.string.pro_benefit_drive_desc),
+                                tierTag = stringResource(R.string.plus_badge_short),
+                                included = true
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                             ProBenefitRow(
-                                icon = Icons.Default.Devices,
-                                title = stringResource(R.string.pro_benefit_account_title),
-                                subtitle = stringResource(R.string.pro_benefit_account_desc)
+                                icon = Icons.Default.AutoAwesome,
+                                title = stringResource(R.string.pro_benefit_transcription_title),
+                                subtitle = stringResource(R.string.pro_benefit_transcription_desc),
+                                tierTag = stringResource(R.string.pro_badge_short),
+                                included = selectedTier == SubscriptionTier.PRO
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
                             ProBenefitRow(
                                 icon = Icons.Default.Lock,
-                                title = stringResource(R.string.pro_benefit_privacy_title),
-                                subtitle = stringResource(R.string.pro_benefit_privacy_desc)
+                                title = stringResource(R.string.pro_benefit_pin_title),
+                                subtitle = stringResource(R.string.pro_benefit_pin_desc),
+                                tierTag = stringResource(R.string.pro_badge_short),
+                                included = selectedTier == SubscriptionTier.PRO
+                            )
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                            ProBenefitRow(
+                                icon = Icons.Default.SupportAgent,
+                                title = stringResource(R.string.pro_benefit_vip_title),
+                                subtitle = stringResource(R.string.pro_benefit_vip_desc),
+                                tierTag = stringResource(R.string.pro_badge_short),
+                                included = selectedTier == SubscriptionTier.PRO
                             )
                         }
                     }
 
-                    // Pricing & CTA
-                    if (proState.isProUnlocked) {
+                    // CTA / Active Plan State
+                    if (proState.tier == SubscriptionTier.PRO) {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.primaryContainer,
@@ -415,11 +546,19 @@ fun ProUpgradeDialog(
                             }
                         }
 
+                        OutlinedButton(
+                            onClick = { context.openPlaySubscriptions() },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text(stringResource(R.string.pro_manage_subscription))
+                        }
+
                         Button(
                             onClick = onDismiss,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(52.dp),
+                                .height(50.dp),
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Text(
@@ -428,8 +567,20 @@ fun ProUpgradeDialog(
                             )
                         }
                     } else {
+                        val buttonText = when {
+                            proState.isPurchasePending -> stringResource(R.string.pro_purchase_pending_button)
+                            selectedTier == SubscriptionTier.PLUS -> stringResource(
+                                R.string.plus_unlock_button_with_price,
+                                proState.plusFormattedPrice
+                            )
+                            else -> stringResource(
+                                R.string.pro_unlock_button_with_price,
+                                proState.proFormattedPrice
+                            )
+                        }
+
                         Button(
-                            onClick = onPurchaseClick,
+                            onClick = { onSubscribeClick(selectedTier) },
                             enabled = !proState.isConnecting && !proState.isPurchasePending,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -449,18 +600,14 @@ fun ProUpgradeDialog(
                                 Spacer(modifier = Modifier.width(10.dp))
                             }
                             Text(
-                                text = if (proState.isPurchasePending) {
-                                    stringResource(R.string.pro_purchase_pending_button)
-                                } else {
-                                    stringResource(R.string.pro_unlock_button_with_price, proState.formattedPrice)
-                                },
+                                text = buttonText,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                         }
 
                         Text(
-                            text = stringResource(R.string.pro_one_time_reassurance),
+                            text = stringResource(R.string.pro_subscription_reassurance),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -475,8 +622,14 @@ fun ProUpgradeDialog(
                             TextButton(onClick = onRestoreClick) {
                                 Text(stringResource(R.string.pro_restore_purchase))
                             }
-                            TextButton(onClick = onDismiss) {
-                                Text(stringResource(R.string.pro_continue_free))
+                            if (proState.tier == SubscriptionTier.PLUS) {
+                                TextButton(onClick = { context.openPlaySubscriptions() }) {
+                                    Text(stringResource(R.string.pro_manage_subscription))
+                                }
+                            } else {
+                                TextButton(onClick = onDismiss) {
+                                    Text(stringResource(R.string.pro_continue_free))
+                                }
                             }
                         }
                     }
@@ -487,11 +640,101 @@ fun ProUpgradeDialog(
 }
 
 @Composable
+private fun PlanChoiceCard(
+    title: String,
+    tagline: String,
+    price: String,
+    badge: String?,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    val borderColor = if (selected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
+    }
+    val containerColor = if (selected) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .border(
+                width = if (selected) 2.dp else 1.dp,
+                color = borderColor,
+                shape = RoundedCornerShape(18.dp)
+            )
+            .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = containerColor
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    if (badge != null) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.primary
+                        ) {
+                            Text(
+                                text = badge,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = tagline,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Text(
+                text = price,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+@Composable
 private fun ProBenefitRow(
     icon: ImageVector,
     title: String,
-    subtitle: String
+    subtitle: String,
+    tierTag: String,
+    included: Boolean
 ) {
+    val contentAlpha = if (included) 1f else 0.45f
     Row(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -499,30 +742,59 @@ private fun ProBenefitRow(
     ) {
         Box(
             modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer),
+                .size(36.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .background(
+                    if (included) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceVariant
+                ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
+                tint = if (included) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(19.dp)
             )
         }
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (included) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    }
+                ) {
+                    Text(
+                        text = tierTag,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (included) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                    )
+                }
+            }
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha)
             )
         }
     }

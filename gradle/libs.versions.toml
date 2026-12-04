@@ -19,6 +19,10 @@ shizuku-provider = "13.1.5"
 playBilling = "9.1.0"
 playServicesAuth = "22.0.0"
 
+# On-device Speech Transcription (sherpa-onnx + Parakeet TDT 0.6B v2)
+sherpaOnnx = "2.0.3"
+commonsCompress = "1.28.0"
+
 # Utility
 aboutlibraries = "15.3.0"
 libphonenumber = "9.0.42"
@@ -55,6 +59,9 @@ shizukuProvider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuk
 # Google Play Billing & Auth
 play-billing-ktx = { module = "com.android.billingclient:billing-ktx", version.ref = "playBilling" }
 play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
+
+# On-device Transcription
+commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commonsCompress" }
 
 # AboutLibraries
 aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutlibraries" }

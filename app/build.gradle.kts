@@ -6,12 +6,20 @@
  *  This software is distributed WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  */
 
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.aboutlibraries)
 }
+
+// SHA-256 of sherpa-onnx-static-link-onnxruntime-2.0.3.aar from
+// https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.3
+val sherpaAarSha256 = "7744a3a8f08f017d59c2d8ed8d9b700345561f5abe9f4e06dc6eaef3a0b977b4"
+val sherpaCoordinate = "com.k2fsa.sherpa.onnx:sherpa-onnx-static-link-onnxruntime:${libs.versions.sherpaOnnx.get()}@aar"
+val sherpaAar = configurations.create("sherpaAar") { isCanBeConsumed = false }
 val libphonenumberMetadataDir = layout.buildDirectory.dir("generated/libphonenumber/assets")
 val libphonenumberArtifact = configurations.create("libphonenumberArtifact") {
     isCanBeConsumed = false
@@ -66,8 +74,9 @@ android {
         minSdk = 30
         targetSdk = 37
         // Keep theses two values hard-coded here and update them per version.
-        versionCode = 6
-        versionName = "1.2.2"
+        versionCode = 7
+        versionName = "1.3.0"
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
     signingConfigs {
         // Signing config for CI environments.
@@ -114,6 +123,7 @@ android {
     }
     androidResources {
         generateLocaleConfig = true
+        noCompress += "onnx"
     }
     dependenciesInfo {
         // Disables dependency metadata when building APKs (for IzzyOnDroid/F-Droid)
@@ -204,6 +214,11 @@ dependencies {
     implementation(libs.play.billing.ktx)
     implementation(libs.play.services.auth)
 
+    // On-device AI Transcription (sherpa-onnx + NVIDIA Parakeet TDT 0.6B v2)
+    implementation(sherpaCoordinate)
+    sherpaAar(sherpaCoordinate)
+    implementation(libs.commons.compress)
+
     /*
      * Local Hidden Stubs for Android Framework (IContentProvider, etc)
      * This is a compile-time only dependency to satisfy the compiler for hidden Android framework types.
@@ -214,3 +229,27 @@ dependencies {
     // Unit tests (JVM only)
     testImplementation(libs.junit)
 }
+
+// Fails the build if the downloaded sherpa-onnx AAR is not byte-for-byte the pinned release.
+val verifySherpaAar = tasks.register("verifySherpaAar") {
+    inputs.files(sherpaAar)
+    val expected = sherpaAarSha256
+    doLast {
+        inputs.files.forEach { f ->
+            val digest = MessageDigest.getInstance("SHA-256")
+            f.inputStream().use { input ->
+                val buf = ByteArray(1 shl 16)
+                while (true) {
+                    val n = input.read(buf)
+                    if (n < 0) break
+                    digest.update(buf, 0, n)
+                }
+            }
+            val actual = digest.digest().joinToString("") { "%02x".format(it) }
+            if (actual != expected) {
+                throw GradleException("sherpa-onnx AAR checksum mismatch for ${f.name}: expected $expected but got $actual")
+            }
+        }
+    }
+}
+tasks.named("preBuild") { dependsOn(verifySherpaAar) }

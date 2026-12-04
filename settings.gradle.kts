@@ -27,6 +27,15 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // sherpa-onnx publishes its Android AAR as a GitHub release asset, not on Maven.
+        // This Ivy layout pins it by version; :app verifies the SHA-256 before every build.
+        ivy {
+            name = "sherpaOnnxGithubReleases"
+            url = uri("https://github.com/k2-fsa/sherpa-onnx/releases/download")
+            patternLayout { artifact("v[revision]/[module]-[revision].[ext]") }
+            metadataSources { artifact() }
+            content { includeGroup("com.k2fsa.sherpa.onnx") }
+        }
     }
 }
 

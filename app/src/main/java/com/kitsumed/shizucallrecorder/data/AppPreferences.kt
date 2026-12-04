@@ -93,9 +93,18 @@ class AppPreferences(context: Context) {
         const val SHIZUKU_AUTH_KEY = ""
         // --- Pro & Billing ---
         const val IS_PRO_UNLOCKED = false
+        const val SUBSCRIPTION_TIER = "free"
+        val PLUS_CACHED_PRICE: String? = null
         val PRO_CACHED_PRICE: String? = null
         const val DEBUG_FORCE_PRO = false
-        // --- Google Drive Backup ---
+        const val DEBUG_FORCE_TIER = "live"
+        // --- PIN Lock Protection (Pro) ---
+        const val PIN_LOCK_ENABLED = false
+        val PIN_HASH: String? = null
+        val PIN_SALT: String? = null
+        // --- On-Device Transcription (Pro) ---
+        const val AUTO_TRANSCRIBE_ENABLED = false
+        // --- Google Drive Backup (Plus) ---
         const val GOOGLE_DRIVE_AUTO_UPLOAD = false
         val GOOGLE_DRIVE_FOLDER_ID: String? = null
         val GOOGLE_DRIVE_UPLOADED_URIS = emptySet<String>()
@@ -146,8 +155,15 @@ class AppPreferences(context: Context) {
         RECORD_THIRD_PARTY_CALLS("record_third_party_calls"),
         VIDEO_RECORDING_ENABLED("video_recording_enabled"), // FORK: video call recording
         IS_PRO_UNLOCKED("is_pro_unlocked"),
+        SUBSCRIPTION_TIER("subscription_tier"),
+        PLUS_CACHED_PRICE("plus_cached_price"),
         PRO_CACHED_PRICE("pro_cached_price"),
         DEBUG_FORCE_PRO("debug_force_pro"),
+        DEBUG_FORCE_TIER("debug_force_tier"),
+        PIN_LOCK_ENABLED("pin_lock_enabled"),
+        PIN_HASH("pin_hash"),
+        PIN_SALT("pin_salt"),
+        AUTO_TRANSCRIBE_ENABLED("auto_transcribe_enabled"),
         GOOGLE_DRIVE_AUTO_UPLOAD("google_drive_auto_upload"),
         GOOGLE_DRIVE_FOLDER_ID("google_drive_folder_id"),
         GOOGLE_DRIVE_UPLOADED_URIS("google_drive_uploaded_uris"),
@@ -498,23 +514,87 @@ class AppPreferences(context: Context) {
 
     // -------- Pro & Billing --------
 
-    /** Cached Play Billing Pro entitlement (re-verified with Google Play whenever available). */
+    /** Cached Play Billing Pro entitlement (legacy boolean; migrated into [getSubscriptionTierKey]). */
     fun isProUnlocked() = getBoolean(Key.IS_PRO_UNLOCKED, DefaultsValue.IS_PRO_UNLOCKED)
 
-    /** Persists the Play Billing Pro entitlement state locally for offline reliability. */
+    /** Persists the legacy boolean flag alongside [setSubscriptionTierKey]. */
     fun setProUnlocked(unlocked: Boolean) = setBoolean(Key.IS_PRO_UNLOCKED, unlocked)
 
-    /** Cached localized price string returned by Google Play (e.g., "$9.99"). */
+    /** Cached Play Billing subscription tier key ("free", "plus", or "pro"). */
+    fun getSubscriptionTierKey(): String {
+        val stored = getString(Key.SUBSCRIPTION_TIER, null)
+        if (stored != null) return stored
+        // Preserve entitlement for existing installs that only wrote IS_PRO_UNLOCKED.
+        return if (isProUnlocked()) "pro" else DefaultsValue.SUBSCRIPTION_TIER
+    }
+
+    /** Persists the Play Billing subscription tier key locally for offline reliability. */
+    fun setSubscriptionTierKey(tierKey: String) {
+        setString(Key.SUBSCRIPTION_TIER, tierKey)
+        setBoolean(Key.IS_PRO_UNLOCKED, tierKey == "pro")
+    }
+
+    /** Cached localized CallReel Plus price string returned by Google Play (e.g., "$19.99/yr"). */
+    fun getPlusCachedPrice(): String? = getString(Key.PLUS_CACHED_PRICE, DefaultsValue.PLUS_CACHED_PRICE)
+
+    /** Persists the localized CallReel Plus price string returned by Google Play. */
+    fun setPlusCachedPrice(price: String?) = setString(Key.PLUS_CACHED_PRICE, price)
+
+    /** Cached localized CallReel Pro price string returned by Google Play (e.g., "$29.99/yr"). */
     fun getProCachedPrice(): String? = getString(Key.PRO_CACHED_PRICE, DefaultsValue.PRO_CACHED_PRICE)
 
-    /** Persists the localized price string returned by Google Play. */
+    /** Persists the localized CallReel Pro price string returned by Google Play. */
     fun setProCachedPrice(price: String?) = setString(Key.PRO_CACHED_PRICE, price)
 
     /** Debug-only override to simulate Pro unlocked during local QA. */
     fun isDebugForceProEnabled() = getBoolean(Key.DEBUG_FORCE_PRO, DefaultsValue.DEBUG_FORCE_PRO)
 
     /** Debug-only override setter. */
-    fun setDebugForceProEnabled(enabled: Boolean) = setBoolean(Key.DEBUG_FORCE_PRO, enabled)
+    fun setDebugForceProEnabled(enabled: Boolean) {
+        setBoolean(Key.DEBUG_FORCE_PRO, enabled)
+        setDebugForceTierKey(if (enabled) "pro" else "live")
+    }
+
+    /** Debug-only override tier key: "live", "free", "plus", or "pro". */
+    fun getDebugForceTierKey(): String {
+        val stored = getString(Key.DEBUG_FORCE_TIER, null)
+        if (stored != null) return stored
+        return if (isDebugForceProEnabled()) "pro" else DefaultsValue.DEBUG_FORCE_TIER
+    }
+
+    /** Sets the debug-only override tier key ("live", "free", "plus", or "pro"). */
+    fun setDebugForceTierKey(tierKey: String) {
+        setString(Key.DEBUG_FORCE_TIER, tierKey)
+        setBoolean(Key.DEBUG_FORCE_PRO, tierKey == "pro")
+    }
+
+    // -------- PIN Lock Protection (Pro) --------
+
+    /** True if the user enabled PIN protection to open CallReel. */
+    fun isPinLockEnabled() = getBoolean(Key.PIN_LOCK_ENABLED, DefaultsValue.PIN_LOCK_ENABLED)
+
+    /** Enables or disables PIN protection. */
+    fun setPinLockEnabled(enabled: Boolean) = setBoolean(Key.PIN_LOCK_ENABLED, enabled)
+
+    /** Base64-encoded PBKDF2 hash of the user's PIN, or null if not set. */
+    fun getPinHash(): String? = getString(Key.PIN_HASH, DefaultsValue.PIN_HASH)
+
+    /** Base64-encoded random salt for the user's PIN hash, or null if not set. */
+    fun getPinSalt(): String? = getString(Key.PIN_SALT, DefaultsValue.PIN_SALT)
+
+    /** Stores salted PIN hash and salt. */
+    fun setPinCredentials(hashBase64: String?, saltBase64: String?) {
+        setString(Key.PIN_HASH, hashBase64)
+        setString(Key.PIN_SALT, saltBase64)
+    }
+
+    // -------- On-Device Transcription (Pro) --------
+
+    /** True if finished calls should be transcribed automatically on-device with Parakeet. */
+    fun isAutoTranscribeEnabled() = getBoolean(Key.AUTO_TRANSCRIBE_ENABLED, DefaultsValue.AUTO_TRANSCRIBE_ENABLED)
+
+    /** Enables or disables automatic on-device call transcription. */
+    fun setAutoTranscribeEnabled(enabled: Boolean) = setBoolean(Key.AUTO_TRANSCRIBE_ENABLED, enabled)
 
     // -------- Google Drive Backup --------
 

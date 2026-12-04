@@ -8,27 +8,25 @@ Everything you need to create, configure, and submit **CallReel** (`io.github.fl
 
 ## 1. Pricing & Monetization Strategy
 
-### Recommended Model: Freemium + One-Time `$9.99` IAP ("CallReel Pro")
-- **Store Listing Price:** **Free** (Contains in-app purchases)
-- **Free Tier:** Full audio & video call recording up to **5 minutes per call** (paused time excluded). At 4:30 a gentle toast warns 30s remain; at 5:00 the recording stops cleanly and **saves the complete 5-minute clip**, followed by a notification offering one-tap upgrade.
-- **Paid Unlock (`callreel_pro_unlock`):** **`$9.99` USD one-time purchase** (non-consumable IAP) — permanently unlocks unlimited audio & video recording across all devices signed into the user's **Google Account** (with instant *Restore Purchase* after reinstall or phone upgrade).
-- **Why this converts best:**
-  1. **Eliminates OEM refund backlash:** Because CallReel relies on Shizuku and Android system APIs that vary across OEMs (Pixel, Samsung, Xiaomi, OnePlus), letting users verify audio + video capture on their exact device for 5 minutes builds trust before paying.
-  2. **One-time > subscription:** Competitors charge ~$20/year subscriptions and receive heavy negative reviews for it. *"Pay once, yours forever — no subscriptions, no ads, 100% offline"* is a major differentiator for Android power users.
-  3. **Launch Promo Tip:** Consider launching at **`$6.99` or `$7.99`** for the first 30 days (using Google Play Pricing or a promotional price) to build initial reviews and download velocity, then moving to **`$9.99`**. Enable Google Play's **purchasing-power parity (PPP)** auto-localization for emerging markets.
+### Subscription Model: Free + CallReel Plus (`$19.99/yr`) + CallReel Pro (`$29.99/yr`)
+- **Store Listing Price:** **Free** (Contains in-app purchases / subscriptions)
+- **Free Tier (`$0`):** Full audio & video call recording up to **5 minutes per call** (paused time excluded). At 4:30 a gentle toast warns 30s remain; at 5:00 the recording stops cleanly and **saves the complete 5-minute clip**, followed by a notification offering one-tap upgrade.
+- **CallReel Plus (`callreel_plus_yearly`):** **`$19.99/yr` USD annual subscription** — unlocks **unlimited audio & video recording duration** and **Save to Google Drive** (automatic post-call backup & manual uploads).
+- **CallReel Pro (`callreel_pro_yearly`):** **`$29.99/yr` USD annual subscription** — includes everything in Plus, plus **On-Device AI Transcription** (NVIDIA Parakeet TDT 0.6B v2 via sherpa-onnx, 100% offline), **PIN Lock Protection** (enter 4-digit PIN on app start), and **VIP Priority Support**.
+- **Legacy Grandfathering (`callreel_pro_unlock`):** Existing owners of the legacy one-time Pro IAP are automatically recognized and grandfathered into **CallReel Pro**.
 
-### Google Play Console → Monetize → Products → One-time products (In-app products)
-Create **one** non-consumable product with these **exact** values (must match `ProEntitlement.PRODUCT_ID_PRO` in code):
+### Google Play Console → Monetize → Products → Subscriptions
+Create **two** auto-renewing annual subscriptions with these **exact** Product IDs (must match `ProEntitlement` in code):
 
-| Field | Value |
-|---|---|
-| **Product ID** | `callreel_pro_unlock` |
-| **Name** | `CallReel Pro — Unlimited Recording` |
-| **Description** | `One-time unlock removing the 5-minute per-call limit for unlimited audio and video call recording across all your Android devices.` |
-| **Default Price** | `$9.99 USD` *(or `$6.99`–`$7.99` launch promo)* |
-| **Status** | **Active** *(must be Activated before testing or publishing!)* |
-| **Multi-quantity** | Off (non-consumable) |
-| **Tax & Compliance** | Digital goods / Software |
+| Field | CallReel Plus | CallReel Pro |
+|---|---|---|
+| **Product ID** | `callreel_plus_yearly` | `callreel_pro_yearly` |
+| **Base Plan ID** | `yearly` (1-year auto-renewing) | `yearly` (1-year auto-renewing) |
+| **Name** | `CallReel Plus (Yearly)` | `CallReel Pro (Yearly)` |
+| **Description** | `Unlimited audio & video call recording duration plus automatic Save to Google Drive backup.` | `Everything in Plus, plus on-device Parakeet AI transcription, PIN app lock protection, and VIP Priority Support.` |
+| **Default Price** | `$19.99 USD / year` | `$29.99 USD / year` |
+| **Status** | **Active** | **Active** |
+| **Tax & Compliance** | Digital goods / Software | Digital goods / Software |
 
 ---
 
@@ -52,23 +50,25 @@ Record phone calls & video calls on Android without root. Free 5 min/call.
 
 ### Full Description *(~2,450 / 4,000 characters)*
 ```text
-Record both sides of phone calls — and full video of video calls — on a non-rooted Android phone. Powered by Shizuku, 100% on-device, with zero ads and zero subscriptions.
+Record both sides of phone calls — and full video of video calls — on a non-rooted Android phone. Powered by Shizuku, privacy-first, with zero ads.
 
-Try every feature free for up to 5 minutes per call to verify everything works on your device. Unlock unlimited call and video recording forever with a single one-time CallReel Pro purchase linked to your Google Account.
+Try audio & video call recording free for up to 5 minutes per call to verify everything works on your device. Upgrade to CallReel Plus ($19.99/yr) for unlimited duration and Google Drive backup, or CallReel Pro ($29.99/yr) for on-device Parakeet AI transcription, PIN lock protection, and VIP Support.
 
 KEY FEATURES
 • Video Call Recording (Android 14+): Automatically record the screen and call audio into an H.264 MP4 file right alongside your audio file during video calls (including WhatsApp and Android Telecom apps), or start/stop video manually from the notification.
 • Crystal-Clear Both-Sides Audio: Captures incoming and outgoing voices cleanly, including with Bluetooth earbuds or wired headsets.
+• Save to Google Drive (CallReel Plus): Automatically back up finished calls to your own Google Drive folder, or upload any recording on demand.
+• On-Device AI Transcription (CallReel Pro): Transcribe recorded calls completely offline on your phone using NVIDIA Parakeet TDT 0.6B — zero cloud transcription servers.
+• PIN Lock Protection (CallReel Pro): Require a 4-digit PIN whenever CallReel opens to keep sensitive recordings private.
+• VIP Priority Support (CallReel Pro): Direct priority setup and troubleshooting support.
 • Stereo Channel Splitting: Optionally record your voice (uplink) on the left channel and the caller (downlink) on the right.
-• Cellular, VoLTE & VoIP Support: Works on regular carrier calls, VoLTE, and supported third-party calling apps on Android 14+.
 • Smart Automation & Filters: Auto-record incoming or outgoing calls with exclusion rules for anonymous callers, cross-country calls, specific contacts, or all contacts.
 • Flexible Codecs & Filenames: Choose Opus, AAC, HE-AAC, or AMR-WB, and customize filename templates with date, caller name, number, direction, and app name.
-• Privacy First & Battery Friendly: No backend servers, no cloud uploads, no tracking, and no persistent background process. Recordings stay strictly in the folder you select on your device.
-• Optional Floating Controls & Post-Call Actions: Pause, resume, play, share, or delete recordings quickly.
 
-FREE VS. CALLREEL PRO
-• Free: Full audio & video call recording up to 5 minutes per call (paused time does not count; recordings save cleanly at the 5-minute mark).
-• CallReel Pro ($9.99 one-time): Removes the 5-minute limit permanently across all Android devices on your Google Account. No subscription ever.
+PLANS
+• Free ($0): Full audio & video call recording up to 5 minutes per call (paused time does not count; recordings save cleanly at the 5-minute mark).
+• CallReel Plus ($19.99/yr): Unlimited audio & video recording duration + Save to Google Drive backup.
+• CallReel Pro ($29.99/yr): Everything in Plus + On-device AI transcription (Parakeet) + PIN lock protection + VIP Priority Support.
 
 REQUIREMENTS
 • Shizuku app (available free on Google Play) started via Android Wireless Debugging — no root or PC required on Android 11+.
@@ -85,12 +85,11 @@ LEGAL DISCLAIMER
 Call and video recording laws vary by country and jurisdiction. You may be legally required to obtain consent from all parties before recording. CallReel does not notify callers or request consent for you. You are solely responsible for complying with applicable local laws.
 ```
 
-### Release Notes / What's New (`1.1.0`, versionCode `3`) *(318 / 500 characters)*
+### Release Notes / What's New (`1.3.0`, versionCode `7`)
 ```text
-Welcome to CallReel on Google Play!
-• Record both sides of phone calls and full video calls (Android 14+) without root via Shizuku
-• Free tier includes full audio & video recording up to 5 minutes per call
-• One-time CallReel Pro upgrade unlocks unlimited recording across all devices on your Google Account
+• Introduced CallReel Plus ($19.99/yr) with unlimited duration & Save to Google Drive
+• Introduced CallReel Pro ($29.99/yr) with on-device NVIDIA Parakeet AI transcription, 4-digit PIN app lock protection, and VIP Priority Support
+• Added step-by-step Shizuku install & setup walkthrough during onboarding
 ```
 
 ---
@@ -109,7 +108,7 @@ Welcome to CallReel on Google Play!
 2. **Active Recording Notification / Overlay:** Showing active call + `Record video` / `Pause` controls — caption: *"Capture Audio + H.264 Video on Android 14+"*
 3. **Audio Configuration Screen:** Showing Opus/AAC codecs & Stereo Uplink/Downlink Split — caption: *"Crystal-Clear Stereo & Bluetooth Capture"*
 4. **Auto-Record & Contact Filters:** Showing incoming/outgoing rules & contact picker — caption: *"Smart Auto-Record & Exclusion Rules"*
-5. **CallReel Pro Screen:** Showing Free 5-min vs. `$9.99` One-Time Unlock — caption: *"Try Free (5 Min/Call). Pay Once Forever."*
+5. **CallReel Plans Screen:** Showing Free 5-min, Plus (`$19.99/yr`), and Pro (`$29.99/yr`) — caption: *"Unlimited Recording, Drive Backup & On-Device Parakeet AI."*
 6. **100% Local Storage / Privacy:** Showing SAF folder picker & Shizuku security toggles — caption: *"100% On-Device. Zero Cloud. Zero Ads."*
 
 ---
@@ -144,7 +143,7 @@ Welcome to CallReel on Google Play!
 - **Category:** Utility, Productivity, Communication, or Other
 - **Violence / Sexual Content / Profanity / Controlled Substances / Gambling:** **No** to all
 - **User interaction / Sharing user info / Location sharing / Digital purchases:**
-  - *Does the app allow users to purchase digital goods?* → **Yes** (CallReel Pro one-time IAP)
+  - *Does the app allow users to purchase digital goods?* → **Yes** (CallReel Plus & CallReel Pro annual subscriptions)
   - *Does the app share users' current physical location?* → **No**
   - *Does the app enable users to interactively communicate?* → **No**
 - Expected rating: **Everyone (E / PEGI 3)**.
@@ -220,7 +219,7 @@ gh secret set SIGNING_KEY_PASSWORD -R fluxism/CallReel
 ### Step 3: Upload to Google Play Console
 1. Opt into **Google Play App Signing** (required for new apps; your `callreel-release.jks` acts as your upload key).
 2. Upload **`CallReel-1.1.0.aab`** to **Testing → Internal testing** first.
-3. Add your own Google account under **Play Console → Setup → License testing** to test the `callreel_pro_unlock` purchase flow with Google's free test card!
+3. Add your own Google account under **Play Console → Setup → License testing** to test the `callreel_plus_yearly` and `callreel_pro_yearly` subscription flows with Google's free test card!
 4. *(Note for personal Play Console accounts created after Nov 2023)*: Google requires a **14-day Closed Testing track with 12 opted-in testers** before opening Production access.
 
 ---

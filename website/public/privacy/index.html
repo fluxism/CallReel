@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#f6f5fc">
   <link rel="canonical" href="https://callreel.app/privacy/">
   <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
-  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=4">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -48,16 +48,21 @@
         <p>CallReel is engineered to operate locally on your Android device:</p>
         <ul>
           <li><strong>Audio &amp; Video Recordings:</strong> Saved exclusively to the local folder you select via Android’s Storage Access Framework (SAF). The developer has zero access to your files.</li>
+          <li><strong>On-Device AI Transcripts (CallReel Pro):</strong> Generated locally on your phone using NVIDIA Parakeet TDT 0.6B v2 via sherpa-onnx and stored only in local app storage. Your call audio is never uploaded to any transcription server.</li>
+          <li><strong>PIN Protection (CallReel Pro):</strong> Your 4-digit PIN is hashed locally using salted PBKDF2-HMAC-SHA256 and never leaves your device.</li>
           <li><strong>Contacts &amp; Caller Metadata:</strong> Read locally on your device only to format filenames (e.g., caller name) and apply your optional contact exclusion rules. This data never leaves your phone.</li>
           <li><strong>Diagnostic Logs (Optional):</strong> Logging is off by default. If you manually enable log recording and export a bug report, the file is saved locally by you—nothing is transmitted automatically.</li>
         </ul>
 
-        <h2>2. In-App Purchases &amp; Optional Google Drive Backup</h2>
+        <h2>2. Subscriptions, Optional Google Drive Backup &amp; Speech Model Download</h2>
         <p>
-          CallReel offers an optional one-time upgrade (<strong>CallReel Pro</strong>) processed exclusively through <strong>Google Play Billing</strong>. Google handles all payment details, receipts, and Google Account entitlement checks under the <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a>. CallReel only receives a local entitlement status (Pro unlocked or Free) from Google Play Services and never receives your payment card, email address, or billing details.
+          CallReel offers optional annual subscriptions (<strong>CallReel Plus</strong> at $19.99/yr and <strong>CallReel Pro</strong> at $29.99/yr) processed exclusively through <strong>Google Play Billing</strong>. Google handles all payment details, receipts, renewals, and Google Account entitlement checks under the <a href="https://policies.google.com/privacy" rel="noopener">Google Privacy Policy</a>. CallReel only receives a local entitlement status (Free, Plus, or Pro) from Google Play Services and never receives your payment card, email address, or billing details.
         </p>
         <p>
-          If you explicitly turn on the optional <strong>Save to Google Drive</strong> switch (off by default), CallReel uses Google’s narrow <code>drive.file</code> scope to upload recordings directly from your phone to a <code>CallReel Recordings</code> folder in your own Google Drive account. CallReel cannot read or modify any other files in your Drive, and your recordings never pass through any developer server.
+          If you subscribe to CallReel Plus or Pro and explicitly turn on the optional <strong>Save to Google Drive</strong> switch (off by default), CallReel uses Google’s narrow <code>drive.file</code> scope to upload recordings directly from your phone to a <code>CallReel Recordings</code> folder in your own Google Drive account. CallReel cannot read or modify any other files in your Drive, and your recordings never pass through any developer server.
+        </p>
+        <p>
+          If you use <strong>On-Device AI Transcription</strong> in CallReel Pro, the app downloads the open-source NVIDIA Parakeet TDT 0.6B v2 model archive once (~460 MB) directly from GitHub Releases (<code>k2-fsa/sherpa-onnx</code>) as a plain HTTPS file download with SHA-256 verification. No user identifiers or recordings are sent during this download.
         </p>
 
         <h2>3. Permissions Explained</h2>
@@ -73,7 +78,7 @@
 
         <h2>4. Data Sharing &amp; Third Parties</h2>
         <p>
-          CallReel does not sell, rent, or share user data with any third party. The only external service the app communicates with is Google Play Services to process or restore your optional CallReel Pro in-app purchase.
+          CallReel does not sell, rent, or share user data with any third party. Network requests occur only when you interact with Google Play Services (for optional Plus/Pro subscriptions), explicitly enable Google Drive backup (direct upload to your own Google Drive), download the optional Parakeet speech model from GitHub Releases, or choose to email VIP Support.
         </p>
 
         <h2>5. Data Retention &amp; Deletion</h2>
@@ -98,7 +103,13 @@
   <footer class="site-footer">
     <div class="container footer-bar">
       <div class="footer-left">
-        <a class="brand" href="/" style="font-size: 1.05rem;"><span>CallReel</span></a>
+        <a class="brand" href="/" style="font-size: 1.05rem;">
+          <svg class="brand-mark" style="inline-size: 1.8rem; block-size: 1.2rem;" viewBox="0 0 42 28" fill="none" aria-hidden="true">
+            <path d="M18.5 15.5V23.5H10.5C6.2 23.5 3.5 20.8 3.5 16.8V11.2C3.5 7.2 6.2 4.5 10.5 4.5H30.5C34.8 4.5 37.5 6.8 37.5 10C37.5 13.2 34.8 15.5 30.5 15.5H18.5Z" stroke="currentColor" stroke-width="3.4" stroke-linejoin="miter"/>
+            <path d="M21.2 15.5L28 22.6C28.6 23.2 29.3 23.5 30.1 23.5H37.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="butt" stroke-linejoin="round"/>
+          </svg>
+          <span>CallReel</span>
+        </a>
         <span class="footer-divider" aria-hidden="true"></span>
         <span class="footer-tagline">Record. Keep. Revisit.</span>
       </div>
