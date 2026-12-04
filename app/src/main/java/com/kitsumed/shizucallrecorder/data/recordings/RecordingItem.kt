@@ -39,16 +39,21 @@ data class RecordingItem(
  */
 object RecordingFileNameParser {
 
-    // Matches default date stamp like 20261204_142731.123-0500_in_+15551234567
+    // Matches legacy leading timestamp: 20261204_142731.123-0500_in_+15551234567
     private val LEADING_DATE_REGEX = Regex("""^\d{8}_\d{6}(?:\.\d+)?(?:[+-]\d{4})?[_\-\s]*""")
     private val DIRECTION_PREFIX_REGEX = Regex("""^(in|out)[_\-\s]+""", RegexOption.IGNORE_CASE)
+    // Matches new trailing timestamp + direction: _20261204_1427_in or _20261204_1427_out
+    private val TRAILING_DATE_DIR_REGEX = Regex("""[_\-\s]+\d{8}[_\-\s]*\d{4}(?:\d{2})?(?:[_\-\s]+(in|out))?$""", RegexOption.IGNORE_CASE)
+    private val TRAILING_DIR_REGEX = Regex("""[_\-\s]+(in|out)$""", RegexOption.IGNORE_CASE)
 
     /** Extracts the call direction (`in` / `out`) if present in the filename. */
     fun parseDirection(fileName: String): CallDirection? {
         val base = stripExtension(fileName)
         val withoutDate = LEADING_DATE_REGEX.replaceFirst(base, "")
-        val match = DIRECTION_PREFIX_REGEX.find(withoutDate)
-        return when (match?.groupValues?.getOrNull(1)?.lowercase(Locale.US)) {
+        val prefixMatch = DIRECTION_PREFIX_REGEX.find(withoutDate)
+        val dirToken = prefixMatch?.groupValues?.getOrNull(1)
+            ?: TRAILING_DIR_REGEX.find(base)?.groupValues?.getOrNull(1)
+        return when (dirToken?.lowercase(Locale.US)) {
             "in" -> CallDirection.INCOMING
             "out" -> CallDirection.OUTGOING
             else -> when {
@@ -62,9 +67,10 @@ object RecordingFileNameParser {
     /** Produces a clean human-friendly caller/title from a recording filename. */
     fun parseDisplayTitle(fileName: String): String {
         val base = stripExtension(fileName)
-        val withoutDate = LEADING_DATE_REGEX.replaceFirst(base, "")
-        val withoutDir = DIRECTION_PREFIX_REGEX.replaceFirst(withoutDate, "")
-        val cleaned = withoutDir
+        val withoutLeadingDate = LEADING_DATE_REGEX.replaceFirst(base, "")
+        val withoutPrefixDir = DIRECTION_PREFIX_REGEX.replaceFirst(withoutLeadingDate, "")
+        val withoutTrailingMeta = TRAILING_DATE_DIR_REGEX.replaceFirst(withoutPrefixDir, "")
+        val cleaned = withoutTrailingMeta
             .replace('_', ' ')
             .trim()
             .replace(Regex("""\s+"""), " ")

@@ -372,6 +372,7 @@
     <string name="home_refresh">Refresh</string>
     <string name="home_video_playback_error">Could not play this video inside CallReel.</string>
     <string name="home_video_open_external">Open in external player</string>
+    <string name="home_enable_recordings_hint">Enable recordings</string>
 
     <!-- Google Drive Backup -->
     <string name="drive_save_switch_title">Save to Google Drive</string>
