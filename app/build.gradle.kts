@@ -66,8 +66,8 @@ android {
         minSdk = 30
         targetSdk = 37
         // Keep theses two values hard-coded here and update them per version.
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.2.0"
     }
     signingConfigs {
         // Signing config for CI environments.
@@ -200,8 +200,9 @@ dependencies {
     implementation(libs.shizukuApi)
     implementation(libs.shizukuProvider)
 
-    // Google Play Billing
+    // Google Play Billing & Google Drive Authorization
     implementation(libs.play.billing.ktx)
+    implementation(libs.play.services.auth)
 
     /*
      * Local Hidden Stubs for Android Framework (IContentProvider, etc)

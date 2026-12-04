@@ -10,39 +10,37 @@ package com.kitsumed.shizucallrecorder.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// --- CALLREEL BRAND TOKENS (matching launcher icon #34307A -> #16163D + coral #FF5A4F) ---
-val CallReelIndigoHeroStart = Color(0xFF34307A)
-val CallReelIndigoHeroEnd = Color(0xFF16163D)
-val CallReelCoralRecord = Color(0xFFFF5A4F)
-val CallReelCoralSoft = Color(0xFFFFB4AE)
+// --- CALLREEL SIGNATURE BRAND TOKENS (matching callreel.app & mockup) ---
+val CallReelViolet = Color(0xFF5244B5)          // Primary brand royal violet
+val CallReelVioletDeep = Color(0xFF3B2F96)      // Pressed / deep accent violet
+val CallReelIndigoHeroStart = Color(0xFF5244B5) // Pro hero gradient start
+val CallReelIndigoHeroEnd = Color(0xFF2B236E)   // Pro hero gradient end
+val CallReelIndigo40 = CallReelViolet           // Notification accent color alias
+val CallReelCoralRecord = Color(0xFFFF5A4F)     // Live recording dot accent
 
-// --- PRIMARY COLORS ---
-val CallReelIndigo80 = Color(0xFFC0C1FF) // Crisp periwinkle for Dark Theme
-val CallReelIndigo40 = Color(0xFF3F3B92) // Deep studio indigo for Light Theme
+// --- LIGHT THEME SURFACES (Lilac-White Studio) ---
+val CallReelLightBg = Color(0xFFF6F5FC)
+val CallReelLightSurface = Color(0xFFFFFFFF)
+val CallReelLightSurfaceLow = Color(0xFFFAF9FE)
+val CallReelLightSurfaceContainer = Color(0xFFEFEBF9)
+val CallReelLightSurfaceHigh = Color(0xFFE7E3F6)
+val CallReelLilacContainer = Color(0xFFEBE8FA)
+val CallReelDeepVioletText = Color(0xFF231B66)
+val CallReelInk = Color(0xFF141320)
+val CallReelMutedInk = Color(0xFF5B5970)
+val CallReelOutlineLight = Color(0xFFCAC5E4)
 
-// --- SECONDARY & TERTIARY ---
-val CallReelSlate80 = Color(0xFFC5C4DD)
-val CallReelSlate40 = Color(0xFF5C5D72)
-val CallReelCoral80 = Color(0xFFFFB4AE)
-val CallReelCoral40 = Color(0xFFC0392E)
-val CallReelCoralDarkText = Color(0xFF680008)
+// --- DARK THEME SURFACES (Deep Violet Night Studio) ---
+val CallReelVioletLight = Color(0xFFC2BAFF)
+val CallReelOnVioletDark = Color(0xFF21176B)
+val CallReelVioletContainerDark = Color(0xFF392E8C)
+val CallReelDarkBg = Color(0xFF100F1A)
+val CallReelDarkSurface = Color(0xFF161524)
+val CallReelDarkSurfaceLow = Color(0xFF1A192B)
+val CallReelDarkSurfaceContainer = Color(0xFF211F36)
+val CallReelDarkSurfaceHigh = Color(0xFF2B2845)
+val CallReelOffWhite = Color(0xFFEFEEF8)
+val CallReelMutedOffWhite = Color(0xFFB6B4CC)
+val CallReelOutlineDark = Color(0xFF524E73)
 
-// --- TEXT & "ON" COLORS ---
-val DeepIndigoText = Color(0xFF17135E)
-val VeryDarkIndigo = Color(0xFF120F4D)
-val DarkSlateText = Color(0xFF2D2E42)
-val NearBlackText = Color(0xFF1A1B24)
-val OffWhiteText = Color(0xFFE6E6F0)
 val White = Color.White
-
-// --- CONTAINERS & SURFACES ---
-val DarkBackground = Color(0xFF10111A)
-val DarkSurface = Color(0xFF151624)
-val DarkSurfaceContainer = Color(0xFF1E2033)
-val LightBackground = Color(0xFFF8F8FC)
-val LightSurface = Color(0xFFFBFBFF)
-val LightSurfaceContainer = Color(0xFFEFEEF8)
-val IndigoContainerDark = Color(0xFF2B286B)
-val IndigoContainerLight = Color(0xFFE2E0FF)
-val SlateOutlineDark = Color(0xFF8F90A6)
-val SlateOutlineLight = Color(0xFF76768A)

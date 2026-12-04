@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kitsumed.shizucallrecorder.R
+import com.kitsumed.shizucallrecorder.ui.theme.CallReelCoralRecord
 import com.kitsumed.shizucallrecorder.ui.theme.ShizuCallRecorderTheme
 
 /**
@@ -72,15 +73,14 @@ fun RecordingOverlay(
         label = "dotAlpha"
     )
 
-    // Animate the button background color based on recording state
+    // Animate the button background color based on recording state using CallReel violet tokens
     val buttonBackgroundColor by animateColorAsState(
-        targetValue = if (isActivelyRecording)
-            MaterialTheme.colorScheme.errorContainer
-        else if (isActivelyPaused)
-            Color.Green.copy(alpha = 0.4f)
-        else
-            MaterialTheme.colorScheme.primaryContainer,
-        animationSpec = tween(durationMillis = 400),
+        targetValue = when {
+            isActivelyRecording -> MaterialTheme.colorScheme.primary
+            isActivelyPaused -> MaterialTheme.colorScheme.secondaryContainer
+            else -> MaterialTheme.colorScheme.primaryContainer
+        },
+        animationSpec = tween(durationMillis = 350),
         label = "buttonColorAnim"
     )
 
@@ -160,7 +160,7 @@ fun RecordingOverlay(
                             painter = painterResource(id = targetIconRes),
                             contentDescription = actionButtonDescription,
                             tint = if (isActivelyRecording)
-                                MaterialTheme.colorScheme.onErrorContainer
+                                MaterialTheme.colorScheme.onPrimary
                             else
                                 MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(42.dp)
@@ -176,7 +176,7 @@ fun RecordingOverlay(
                             .align(Alignment.TopEnd)
                             .alpha(dotAlpha)
                             .background(
-                                color = Color.Red,
+                                color = CallReelCoralRecord,
                                 shape = CircleShape
                             )
                     )

@@ -32,7 +32,7 @@ import com.kitsumed.shizucallrecorder.billing.ProEntitlement
 import com.kitsumed.shizucallrecorder.data.AppPreferences
 import com.kitsumed.shizucallrecorder.data.call.EnrichedCallData
 import com.kitsumed.shizucallrecorder.data.recording.VideoRecordingSupport
-import com.kitsumed.shizucallrecorder.ui.theme.CallReelIndigo40
+import com.kitsumed.shizucallrecorder.ui.theme.CallReelViolet
 
 class RecordingNotificationHelper(private val context: Context) {
 
@@ -41,15 +41,18 @@ class RecordingNotificationHelper(private val context: Context) {
         const val CHANNEL_ID_ERROR = "recording_channel_error"
         const val CHANNEL_ID_POST_RECORDING_FILE_ACTIONS = "recording_channel_post_recording_file_actions"
         const val CHANNEL_ID_PRO_LIMIT = "recording_channel_pro_limit"
+        const val CHANNEL_ID_CLOUD_BACKUP = "recording_channel_cloud_backup"
 
         const val SERVICE_NOTIFICATION_ID = 1
         const val ERROR_NOTIFICATION_ID = 2
         const val POST_RECORDING_FILE_ACTIONS_NOTIFICATION_ID = 3
         const val FREE_LIMIT_NOTIFICATION_ID = 4
+        const val CLOUD_BACKUP_NOTIFICATION_ID = 5
         private const val REQUEST_CODE_OPEN_RECORDING = 1001
         private const val REQUEST_CODE_SHARE_RECORDING = 1002
         private const val REQUEST_CODE_DELETE_RECORDING = 1003
         private const val REQUEST_CODE_UNLOCK_PRO = 1004
+        private const val REQUEST_CODE_OPEN_APP = 1005
     }
 
     /**
@@ -115,6 +118,21 @@ class RecordingNotificationHelper(private val context: Context) {
             lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
         }
         manager.createNotificationChannel(proLimitChannel)
+
+        // Google Drive Backup Channel
+        val cloudBackupChannel = NotificationChannel(
+            CHANNEL_ID_CLOUD_BACKUP,
+            "Google Drive Backup",
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            this.group = groupId
+            setSound(null, null)
+            enableLights(false)
+            enableVibration(false)
+            setShowBadge(false)
+            lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE
+        }
+        manager.createNotificationChannel(cloudBackupChannel)
     }
 
     /**
@@ -172,19 +190,29 @@ class RecordingNotificationHelper(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val openAppPendingIntent = PendingIntent.getActivity(
+            context,
+            REQUEST_CODE_OPEN_APP,
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val builder = NotificationCompat.Builder(context, CHANNEL_ID_SERVICE)
             .setSmallIcon(R.drawable.ic_mic)
             .setLargeIcon(BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher))
             .setContentTitle(context.getString(titleRes))
             .setContentText(context.getString(contentRes))
             .setSubText(context.getString(subRes))
+            .setContentIntent(openAppPendingIntent)
             .setOngoing(true) // Almost useless starting Android 14+ :)
             .setDeleteIntent(deletePendingIntent) // Android 14+ workaround :)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC) // Nothing sensible here, and we want to show it on lockscreen.
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
-            .setColor(CallReelIndigo40.toArgb())
+            .setColor(CallReelViolet.toArgb())
             .setColorized(state.isRecordingActive && !state.isRecordingPaused)
             .setSilent(state.isStarting || state.isRecordingActive) // Don't do a screen-incursion if we are already recording.
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
@@ -309,11 +337,22 @@ class RecordingNotificationHelper(private val context: Context) {
             context, REQUEST_CODE_DELETE_RECORDING, deleteIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val openAppPendingIntent = PendingIntent.getActivity(
+            context,
+            REQUEST_CODE_OPEN_APP,
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_POST_RECORDING_FILE_ACTIONS)
             .setSmallIcon(R.drawable.ic_audio_file)
             .setLargeIcon(BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher))
             .setContentTitle(context.getString(R.string.post_recording_notification_title))
             .setContentText(callerText)
+            .setColor(CallReelViolet.toArgb())
+            .setContentIntent(openAppPendingIntent)
             .setAutoCancel(true)
             .addAction(android.R.drawable.ic_media_play, context.getString(R.string.general_play), playPendingIntent)
             .addAction(android.R.drawable.ic_menu_share, context.getString(R.string.general_share), sharePendingIntent)
@@ -346,6 +385,7 @@ class RecordingNotificationHelper(private val context: Context) {
             .setContentTitle(context.getString(R.string.recording_error_title))
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setColor(CallReelViolet.toArgb())
             .setAutoCancel(false)
             .setCategory(NotificationCompat.CATEGORY_ERROR)
             .build()
@@ -378,7 +418,7 @@ class RecordingNotificationHelper(private val context: Context) {
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setColor(CallReelIndigo40.toArgb())
+            .setColor(CallReelViolet.toArgb())
             .setContentIntent(openProPendingIntent)
             .addAction(
                 R.drawable.ic_mic,
@@ -391,6 +431,33 @@ class RecordingNotificationHelper(private val context: Context) {
 
         context.getSystemService(NotificationManager::class.java).notify(FREE_LIMIT_NOTIFICATION_ID, notification)
         vibrate(VibrationEffect.createWaveform(longArrayOf(0, 200, 120, 200), intArrayOf(0, 80, 0, 140), -1))
+    }
+
+    /**
+     * Posts a subtle themed notification after an automatic Google Drive upload finishes or fails.
+     */
+    fun showDriveBackupNotification(title: String, message: String) {
+        val openAppPendingIntent = PendingIntent.getActivity(
+            context,
+            REQUEST_CODE_OPEN_APP,
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID_CLOUD_BACKUP)
+            .setSmallIcon(R.drawable.ic_audio_file)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setColor(CallReelViolet.toArgb())
+            .setContentIntent(openAppPendingIntent)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .build()
+
+        context.getSystemService(NotificationManager::class.java).notify(CLOUD_BACKUP_NOTIFICATION_ID, notification)
     }
 
     /**

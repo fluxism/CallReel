@@ -1,0 +1,58 @@
+/*
+ * CallReel: Call and video call recording powered through ADB/Shizuku.
+ *  Copyright (C) 2026-present fluxism
+ *  This software is licensed under the GNU General Public License v3 or later, with additional terms as permitted under Section 7.
+ *  The full license text is available in the LICENSE file at the root of this project.
+ *  This software is distributed WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ *
+ *  This file was added by the CallReel fork.
+ */
+
+package com.kitsumed.shizucallrecorder.data.recordings
+
+import com.kitsumed.shizucallrecorder.data.call.CallDirection
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RecordingFileNameParserTest {
+
+    @Test
+    fun parsesDefaultTemplateWithCallerNameAndDirection() {
+        val fileName = "20261204_142731.123-0500_in_Alex_Work.opus"
+        assertEquals(CallDirection.INCOMING, RecordingFileNameParser.parseDirection(fileName))
+        assertEquals("Alex Work", RecordingFileNameParser.parseDisplayTitle(fileName))
+    }
+
+    @Test
+    fun parsesOutgoingPhoneNumber() {
+        val fileName = "20261204_100215.000-0500_out_+15551234567.m4a"
+        assertEquals(CallDirection.OUTGOING, RecordingFileNameParser.parseDirection(fileName))
+        assertEquals("+15551234567", RecordingFileNameParser.parseDisplayTitle(fileName))
+    }
+
+    @Test
+    fun handlesCustomTemplateGracefully() {
+        val fileName = "Project Sync.opus"
+        assertNull(RecordingFileNameParser.parseDirection(fileName))
+        assertEquals("Project Sync", RecordingFileNameParser.parseDisplayTitle(fileName))
+    }
+
+    @Test
+    fun formatsDurationsCorrectly() {
+        assertEquals("00:00", RecordingFileNameParser.formatDuration(0L))
+        assertEquals("05:00", RecordingFileNameParser.formatDuration(5 * 60 * 1000L))
+        assertEquals("48:16", RecordingFileNameParser.formatDuration((48 * 60 + 16) * 1000L))
+        assertEquals("1:05:09", RecordingFileNameParser.formatDuration((3600 + 5 * 60 + 9) * 1000L))
+    }
+
+    @Test
+    fun waveformBarsAreDeterministicAndBounded() {
+        val a = RecordingFileNameParser.generateWaveformBars("test_call.opus", 32)
+        val b = RecordingFileNameParser.generateWaveformBars("test_call.opus", 32)
+        assertEquals(32, a.size)
+        assertEquals(a, b)
+        assertTrue(a.all { it in 0.16f..1.0f })
+    }
+}

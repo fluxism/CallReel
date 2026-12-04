@@ -92,6 +92,10 @@ class AppPreferences(context: Context) {
         const val IS_PRO_UNLOCKED = false
         val PRO_CACHED_PRICE: String? = null
         const val DEBUG_FORCE_PRO = false
+        // --- Google Drive Backup ---
+        const val GOOGLE_DRIVE_AUTO_UPLOAD = false
+        val GOOGLE_DRIVE_FOLDER_ID: String? = null
+        val GOOGLE_DRIVE_UPLOADED_URIS = emptySet<String>()
     }
 
     /**
@@ -140,7 +144,10 @@ class AppPreferences(context: Context) {
         VIDEO_RECORDING_ENABLED("video_recording_enabled"), // FORK: video call recording
         IS_PRO_UNLOCKED("is_pro_unlocked"),
         PRO_CACHED_PRICE("pro_cached_price"),
-        DEBUG_FORCE_PRO("debug_force_pro");
+        DEBUG_FORCE_PRO("debug_force_pro"),
+        GOOGLE_DRIVE_AUTO_UPLOAD("google_drive_auto_upload"),
+        GOOGLE_DRIVE_FOLDER_ID("google_drive_folder_id"),
+        GOOGLE_DRIVE_UPLOADED_URIS("google_drive_uploaded_uris");
     }
 
     // -------- Nested enums
@@ -504,4 +511,27 @@ class AppPreferences(context: Context) {
 
     /** Debug-only override setter. */
     fun setDebugForceProEnabled(enabled: Boolean) = setBoolean(Key.DEBUG_FORCE_PRO, enabled)
+
+    // -------- Google Drive Backup --------
+
+    /** Checks if automatic backup of finished recordings to Google Drive is enabled. */
+    fun isGoogleDriveAutoUploadEnabled() = getBoolean(Key.GOOGLE_DRIVE_AUTO_UPLOAD, DefaultsValue.GOOGLE_DRIVE_AUTO_UPLOAD)
+
+    /** Enables or disables automatic backup of finished recordings to Google Drive. */
+    fun setGoogleDriveAutoUploadEnabled(enabled: Boolean) = setBoolean(Key.GOOGLE_DRIVE_AUTO_UPLOAD, enabled)
+
+    /** Cached Google Drive folder ID for "CallReel Recordings". */
+    fun getGoogleDriveFolderId(): String? = getString(Key.GOOGLE_DRIVE_FOLDER_ID, DefaultsValue.GOOGLE_DRIVE_FOLDER_ID)
+
+    /** Persists the Google Drive folder ID for "CallReel Recordings". */
+    fun setGoogleDriveFolderId(folderId: String?) = setString(Key.GOOGLE_DRIVE_FOLDER_ID, folderId)
+
+    /** Set of SAF recording URI strings already uploaded to Google Drive. */
+    fun getDriveUploadedUris(): Set<String> = getStringSet(Key.GOOGLE_DRIVE_UPLOADED_URIS, DefaultsValue.GOOGLE_DRIVE_UPLOADED_URIS)
+
+    /** Marks a recording URI as uploaded to Google Drive (bounded to the most recent 500 entries). */
+    fun markDriveUploaded(uriString: String) {
+        val updated = (getDriveUploadedUris() + uriString).toList().takeLast(500).toSet()
+        setStringSet(Key.GOOGLE_DRIVE_UPLOADED_URIS, updated)
+    }
 }

@@ -18,54 +18,68 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = CallReelIndigo80,
-    onPrimary = DeepIndigoText,
-    primaryContainer = IndigoContainerDark,
-    onPrimaryContainer = IndigoContainerLight,
+    primary = CallReelVioletLight,
+    onPrimary = CallReelOnVioletDark,
+    primaryContainer = CallReelVioletContainerDark,
+    onPrimaryContainer = CallReelLilacContainer,
 
-    secondary = CallReelSlate80,
-    onSecondary = DarkSlateText,
+    secondary = Color(0xFFC8C3E6),
+    onSecondary = Color(0xFF2F2B47),
+    secondaryContainer = Color(0xFF2B2845),
+    onSecondaryContainer = CallReelOffWhite,
 
-    tertiary = CallReelCoral80,
-    onTertiary = CallReelCoralDarkText,
+    tertiary = Color(0xFFFFB4AE),
+    onTertiary = Color(0xFF680008),
 
-    background = DarkBackground,
-    onBackground = OffWhiteText,
-    surface = DarkSurface,
-    onSurface = OffWhiteText,
-    surfaceContainer = DarkSurfaceContainer,
-    outline = SlateOutlineDark
+    background = CallReelDarkBg,
+    onBackground = CallReelOffWhite,
+    surface = CallReelDarkSurface,
+    onSurface = CallReelOffWhite,
+    onSurfaceVariant = CallReelMutedOffWhite,
+    surfaceContainerLowest = CallReelDarkBg,
+    surfaceContainerLow = CallReelDarkSurfaceLow,
+    surfaceContainer = CallReelDarkSurfaceContainer,
+    surfaceContainerHigh = CallReelDarkSurfaceHigh,
+    outline = CallReelOutlineDark,
+    outlineVariant = Color(0xFF34314F)
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = CallReelIndigo40,
+    primary = CallReelViolet,
     onPrimary = White,
-    primaryContainer = IndigoContainerLight,
-    onPrimaryContainer = VeryDarkIndigo,
+    primaryContainer = CallReelLilacContainer,
+    onPrimaryContainer = CallReelDeepVioletText,
 
-    secondary = CallReelSlate40,
+    secondary = Color(0xFF5D577A),
     onSecondary = White,
+    secondaryContainer = CallReelLightSurfaceContainer,
+    onSecondaryContainer = CallReelInk,
 
-    tertiary = CallReelCoral40,
+    tertiary = CallReelCoralRecord,
     onTertiary = White,
 
-    background = LightBackground,
-    onBackground = NearBlackText,
-    surface = LightSurface,
-    onSurface = NearBlackText,
-    surfaceContainer = LightSurfaceContainer,
-    outline = SlateOutlineLight
+    background = CallReelLightBg,
+    onBackground = CallReelInk,
+    surface = CallReelLightSurface,
+    onSurface = CallReelInk,
+    onSurfaceVariant = CallReelMutedInk,
+    surfaceContainerLowest = White,
+    surfaceContainerLow = CallReelLightSurfaceLow,
+    surfaceContainer = CallReelLightSurfaceContainer,
+    surfaceContainerHigh = CallReelLightSurfaceHigh,
+    outline = CallReelOutlineLight,
+    outlineVariant = Color(0xFFE2DEF2)
 )
 
 @Composable
 fun ShizuCallRecorderTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is optional on Android 12+; defaults to CallReel's studio indigo palette.
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {

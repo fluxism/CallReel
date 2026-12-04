@@ -15,8 +15,9 @@ composeBom = "2026.09.00"
 shizuku-api = "13.1.5"
 shizuku-provider = "13.1.5"
 
-# Google Play Billing
+# Google Play Billing & Auth (Drive backup)
 playBilling = "9.1.0"
+playServicesAuth = "22.0.0"
 
 # Utility
 aboutlibraries = "15.3.0"
@@ -51,8 +52,9 @@ androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-
 shizukuApi = { module = "dev.rikka.shizuku:api", version.ref = "shizuku-api" }
 shizukuProvider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku-provider" }
 
-# Google Play Billing
+# Google Play Billing & Auth
 play-billing-ktx = { module = "com.android.billingclient:billing-ktx", version.ref = "playBilling" }
+play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
 
 # AboutLibraries
 aboutlibraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutlibraries" }
