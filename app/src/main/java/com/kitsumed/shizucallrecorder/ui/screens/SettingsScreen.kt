@@ -16,11 +16,13 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.AnimatedContent
@@ -75,6 +77,7 @@ import com.kitsumed.shizucallrecorder.billing.BillingManager
 import com.kitsumed.shizucallrecorder.billing.ProEntitlement
 import com.kitsumed.shizucallrecorder.billing.ProState
 import com.kitsumed.shizucallrecorder.data.AppPreferences
+import com.kitsumed.shizucallrecorder.integrations.drive.GoogleDriveBackupManager
 import com.kitsumed.shizucallrecorder.services.callDetection.CallDetectionMode
 import com.kitsumed.shizucallrecorder.system.PersistentFolderPickerContract
 import com.kitsumed.shizucallrecorder.system.openGithubReportIssue
@@ -98,6 +101,7 @@ import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
 import com.kitsumed.shizucallrecorder.system.permissions.PermissionChecks
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.xmlpull.v1.XmlPullParser
 import java.util.Locale
 import androidx.core.net.toUri
@@ -714,6 +718,25 @@ private fun RecordingSection(
     
     // Evaluate these here so they are fetched on every recomposition.
     val recordingFolderLabel = remember(updateTrigger) { SafHelper.getFolderDisplayNameOrNull(context, preferences.getRecordingFolderUri()) }
+    val driveAutoUploadEnabled = remember(updateTrigger) { preferences.isGoogleDriveAutoUploadEnabled() }
+    val scope = rememberCoroutineScope()
+    var driveSwitchChecked by remember(driveAutoUploadEnabled) { mutableStateOf(driveAutoUploadEnabled) }
+    val driveAuthLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val token = GoogleDriveBackupManager.extractAccessTokenFromIntent(context, result.data)
+            if (!token.isNullOrBlank()) {
+                preferences.setGoogleDriveAutoUploadEnabled(true)
+                driveSwitchChecked = true
+                Toast.makeText(context, context.getString(R.string.drive_auto_backup_enabled_msg), Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, context.getString(R.string.drive_auth_setup_hint), Toast.LENGTH_LONG).show()
+            }
+        } else {
+            Toast.makeText(context, context.getString(R.string.drive_auth_canceled_msg), Toast.LENGTH_SHORT).show()
+        }
+    }
     val callDetectionMode = remember(updateTrigger) { preferences.getCallDetectionMode() }
     val recordThirdPartyCalls = remember(updateTrigger) { preferences.isRecordThirdPartyCallsEnabled() }
     val videoRecordingEnabled = remember(updateTrigger) { preferences.isVideoRecordingEnabled() }
@@ -834,6 +857,41 @@ private fun RecordingSection(
                 )
             },
             colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+        )
+
+        ToggleListItem(
+            label = stringResource(R.string.drive_save_switch_title),
+            description = if (driveSwitchChecked) {
+                stringResource(R.string.drive_save_switch_subtitle_on)
+            } else {
+                stringResource(R.string.drive_save_switch_subtitle_off)
+            },
+            checked = driveSwitchChecked,
+            onCheckedChange = { wantEnabled ->
+                if (!wantEnabled) {
+                    preferences.setGoogleDriveAutoUploadEnabled(false)
+                    driveSwitchChecked = false
+                    Toast.makeText(context, context.getString(R.string.drive_auto_backup_disabled_msg), Toast.LENGTH_SHORT).show()
+                } else {
+                    scope.launch {
+                        when (val auth = GoogleDriveBackupManager.requestAuthorization(context)) {
+                            is GoogleDriveBackupManager.AuthOutcome.Authorized -> {
+                                preferences.setGoogleDriveAutoUploadEnabled(true)
+                                driveSwitchChecked = true
+                                Toast.makeText(context, context.getString(R.string.drive_auto_backup_enabled_msg), Toast.LENGTH_SHORT).show()
+                            }
+                            is GoogleDriveBackupManager.AuthOutcome.NeedsResolution -> {
+                                driveAuthLauncher.launch(IntentSenderRequest.Builder(auth.pendingIntent).build())
+                            }
+                            is GoogleDriveBackupManager.AuthOutcome.Failed -> {
+                                preferences.setGoogleDriveAutoUploadEnabled(false)
+                                driveSwitchChecked = false
+                                Toast.makeText(context, context.getString(R.string.drive_auth_setup_hint), Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                }
+            }
         )
 
         HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
