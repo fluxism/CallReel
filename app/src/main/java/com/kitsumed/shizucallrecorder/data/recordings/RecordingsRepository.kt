@@ -11,8 +11,10 @@
 package com.kitsumed.shizucallrecorder.data.recordings
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import androidx.documentfile.provider.DocumentFile
 import com.kitsumed.shizucallrecorder.data.AppPreferences
 import com.kitsumed.shizucallrecorder.utils.AppLogger
@@ -20,113 +22,111 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
+data class RecordingsLibrary(
+    val audioRecordings: List<RecordingItem> = emptyList(),
+    val videoRecordings: List<RecordingItem> = emptyList()
+)
+
 /**
- * Scans and manages saved audio and video recordings inside the user's SAF recording folder.
+ * Scans and manages saved audio and video recordings inside the user's SAF recording folder,
+ * separating audio files and video files into dedicated lists for the Audio / Video tabs.
  */
 class RecordingsRepository(private val context: Context) {
 
     companion object {
-        private val AUDIO_EXTENSIONS = setOf("opus", "ogg", "m4a", "aac", "mp3", "wav", "amr", "3gp", "webm", "flac", "mkv")
-        private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm")
+        private val AUDIO_EXTENSIONS = setOf("opus", "ogg", "m4a", "aac", "mp3", "wav", "amr", "3gp", "webm", "flac")
+        private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "mov")
     }
 
     private val preferences = AppPreferences(context)
 
     /**
-     * Loads all non-empty recordings sorted newest-first, pairing any sidecar `.mp4` video
-     * files that share the same base filename.
+     * Loads all non-empty audio and video recordings sorted newest-first.
      */
-    suspend fun loadRecordings(): List<RecordingItem> = withContext(Dispatchers.IO) {
-        val folderUri = preferences.getRecordingFolderUri() ?: return@withContext emptyList()
-        val rootDir = DocumentFile.fromTreeUri(context, folderUri) ?: return@withContext emptyList()
-        if (!rootDir.exists() || !rootDir.canRead()) return@withContext emptyList()
+    suspend fun loadLibrary(): RecordingsLibrary = withContext(Dispatchers.IO) {
+        val folderUri = preferences.getRecordingFolderUri() ?: return@withContext RecordingsLibrary()
+        val rootDir = DocumentFile.fromTreeUri(context, folderUri) ?: return@withContext RecordingsLibrary()
+        if (!rootDir.exists() || !rootDir.canRead()) return@withContext RecordingsLibrary()
 
         val allFiles = mutableListOf<DocumentFile>()
         collectFilesRecursively(rootDir, allFiles, maxDepth = 4)
 
         val uploadedUris = preferences.getDriveUploadedUris()
-
-        // Separate audio and video candidates by extension / MIME type.
-        val videoByBase = mutableMapOf<String, DocumentFile>()
-        val audioFiles = mutableListOf<DocumentFile>()
+        val audioItems = mutableListOf<RecordingItem>()
+        val videoItems = mutableListOf<RecordingItem>()
 
         for (file in allFiles) {
             val name = file.name ?: continue
             if (file.length() <= 0L) continue
+
             val ext = name.substringAfterLast('.', "").lowercase(Locale.US)
             val mime = file.type.orEmpty().lowercase(Locale.US)
 
-            val isVideo = ext == "mp4" || mime.startsWith("video/")
+            val isVideo = ext in VIDEO_EXTENSIONS || mime.startsWith("video/")
             val isAudio = !isVideo && (ext in AUDIO_EXTENSIONS || mime.startsWith("audio/"))
 
+            if (!isVideo && !isAudio) continue
+
+            val durationMs = readDurationMs(file.uri)
+            val item = RecordingItem(
+                uri = file.uri,
+                fileName = name,
+                displayTitle = RecordingFileNameParser.parseDisplayTitle(name),
+                direction = RecordingFileNameParser.parseDirection(name),
+                lastModifiedMs = file.lastModified(),
+                sizeBytes = file.length(),
+                durationMs = durationMs,
+                mimeType = file.type ?: if (isVideo) "video/mp4" else "audio/*",
+                mediaKind = if (isVideo) MediaKind.VIDEO else MediaKind.AUDIO,
+                isUploadedToDrive = file.uri.toString() in uploadedUris
+            )
+
             if (isVideo) {
-                videoByBase[RecordingFileNameParser.stripExtension(name)] = file
-            } else if (isAudio) {
-                audioFiles.add(file)
+                videoItems.add(item)
+            } else {
+                audioItems.add(item)
             }
         }
 
-        val items = mutableListOf<RecordingItem>()
-        val matchedVideoBases = mutableSetOf<String>()
-
-        for (audio in audioFiles) {
-            val name = audio.name ?: continue
-            val base = RecordingFileNameParser.stripExtension(name)
-            val pairedVideo = videoByBase[base]
-            if (pairedVideo != null) {
-                matchedVideoBases.add(base)
-            }
-            val durationMs = readDurationMs(audio.uri)
-            items.add(
-                RecordingItem(
-                    uri = audio.uri,
-                    fileName = name,
-                    displayTitle = RecordingFileNameParser.parseDisplayTitle(name),
-                    direction = RecordingFileNameParser.parseDirection(name),
-                    lastModifiedMs = audio.lastModified(),
-                    sizeBytes = audio.length(),
-                    durationMs = durationMs,
-                    mimeType = audio.type ?: "audio/*",
-                    pairedVideoUri = pairedVideo?.uri,
-                    isUploadedToDrive = audio.uri.toString() in uploadedUris
-                )
-            )
-        }
-
-        // Also include standalone video recordings if the user deleted the audio file.
-        for ((base, video) in videoByBase) {
-            if (base in matchedVideoBases) continue
-            val name = video.name ?: continue
-            val durationMs = readDurationMs(video.uri)
-            items.add(
-                RecordingItem(
-                    uri = video.uri,
-                    fileName = name,
-                    displayTitle = RecordingFileNameParser.parseDisplayTitle(name),
-                    direction = RecordingFileNameParser.parseDirection(name),
-                    lastModifiedMs = video.lastModified(),
-                    sizeBytes = video.length(),
-                    durationMs = durationMs,
-                    mimeType = video.type ?: "video/mp4",
-                    pairedVideoUri = video.uri,
-                    isUploadedToDrive = video.uri.toString() in uploadedUris
-                )
-            )
-        }
-
-        items.sortedByDescending { it.lastModifiedMs }
+        RecordingsLibrary(
+            audioRecordings = audioItems.sortedByDescending { it.lastModifiedMs },
+            videoRecordings = videoItems.sortedByDescending { it.lastModifiedMs }
+        )
     }
 
-    /** Deletes a recording (and its paired video file, if any). */
+    /** Extracts a lightweight scaled thumbnail frame for a video recording off the main thread. */
+    suspend fun loadVideoThumbnail(uri: Uri): Bitmap? = withContext(Dispatchers.IO) {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(context, uri)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                retriever.getScaledFrameAtTime(
+                    1_000_000L,
+                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                    320,
+                    320
+                ) ?: retriever.getScaledFrameAtTime(
+                    0L,
+                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                    320,
+                    320
+                )
+            } else {
+                retriever.getFrameAtTime(1_000_000L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    ?: retriever.getFrameAtTime(0L)
+            }
+        } catch (_: Exception) {
+            null
+        } finally {
+            runCatching { retriever.release() }
+        }
+    }
+
+    /** Deletes a single audio or video recording file. */
     suspend fun deleteRecording(item: RecordingItem): Boolean = withContext(Dispatchers.IO) {
-        val mainDeleted = runCatching {
+        runCatching {
             DocumentFile.fromSingleUri(context, item.uri)?.delete() == true
         }.getOrDefault(false)
-
-        if (item.pairedVideoUri != null && item.pairedVideoUri != item.uri) {
-            runCatching { DocumentFile.fromSingleUri(context, item.pairedVideoUri)?.delete() }
-        }
-        mainDeleted
     }
 
     /** Renames a recording while preserving its file extension. */

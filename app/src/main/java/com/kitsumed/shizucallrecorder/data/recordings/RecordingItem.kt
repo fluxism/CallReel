@@ -14,8 +14,10 @@ import android.net.Uri
 import com.kitsumed.shizucallrecorder.data.call.CallDirection
 import java.util.Locale
 
+enum class MediaKind { AUDIO, VIDEO }
+
 /**
- * A saved call recording discovered inside the user's SAF recording folder.
+ * A saved audio or video recording discovered inside the user's SAF recording folder.
  */
 data class RecordingItem(
     val uri: Uri,
@@ -26,23 +28,11 @@ data class RecordingItem(
     val sizeBytes: Long,
     val durationMs: Long,
     val mimeType: String,
-    val pairedVideoUri: Uri? = null,
+    val mediaKind: MediaKind = MediaKind.AUDIO,
     val isUploadedToDrive: Boolean = false
 ) {
-    val hasVideo: Boolean get() = pairedVideoUri != null
+    val isVideo: Boolean get() = mediaKind == MediaKind.VIDEO
 }
-
-/**
- * Aggregated caller entry for the "Calls" tab.
- */
-data class CallGroupItem(
-    val displayTitle: String,
-    val latestRecording: RecordingItem,
-    val recordingCount: Int,
-    val totalDurationMs: Long,
-    val videoCount: Int,
-    val recordings: List<RecordingItem>
-)
 
 /**
  * Pure filename & duration parser for displaying saved recordings cleanly in the UI.
@@ -103,17 +93,27 @@ object RecordingFileNameParser {
         }
     }
 
+    /** Formats byte sizes cleanly (e.g., `14.2 MB`, `820 KB`). */
+    fun formatFileSize(bytes: Long): String {
+        if (bytes <= 0L) return ""
+        val kb = bytes / 1024.0
+        val mb = kb / 1024.0
+        return when {
+            mb >= 1.0 -> String.format(Locale.US, "%.1f MB", mb)
+            kb >= 1.0 -> String.format(Locale.US, "%.0f KB", kb)
+            else -> "$bytes B"
+        }
+    }
+
     /** Deterministic pseudo-waveform bars in `[0.16f..1.0f]` derived from the filename so every clip has a unique, stable silhouette. */
     fun generateWaveformBars(seedKey: String, barCount: Int = 36): List<Float> {
         var state = seedKey.hashCode().toLong() and 0xFFFFFFFFL
         if (state == 0L) state = 0x5244B5L
         return List(barCount) { index ->
-            // Xorshift32-style deterministic hash
             state = (state xor (state shl 13)) and 0xFFFFFFFFL
             state = (state xor (state ushr 17)) and 0xFFFFFFFFL
             state = (state xor (state shl 5)) and 0xFFFFFFFFL
             val raw = (state % 100L).toFloat() / 100f
-            // Gentle envelope so edges taper naturally like a speech recording
             val pos = index.toFloat() / (barCount - 1).coerceAtLeast(1)
             val envelope = 0.45f + 0.55f * kotlin.math.sin(pos * Math.PI).toFloat()
             (0.18f + raw * 0.82f * envelope).coerceIn(0.16f, 1f)
