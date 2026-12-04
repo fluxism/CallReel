@@ -145,6 +145,9 @@ class ShizukuConnectionManager(
             return runCatching {
                 context.packageManager.getPermissionInfo(ShizukuProvider.PERMISSION, 0)
             }.getOrNull()?.packageName
+                ?: ShizukuProvider.MANAGER_APPLICATION_ID.takeIf { pkg ->
+                    runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+                }
         }
 
         /**

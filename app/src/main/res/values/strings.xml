@@ -151,9 +151,32 @@
     <string name="permission_shizuku_label" translatable="false">Shizuku</string>
     <string name="permission_shizuku_description">Required to start the audio recording (ShellService) with scrcpy.</string>
     <string name="permission_shizuku_not_installed">Not installed</string>
+    <string name="permission_shizuku_not_installed_description">Required to record both sides of a call without rooting your phone.</string>
     <string name="permission_shizuku_not_running">Not running</string>
+    <string name="permission_shizuku_not_running_description">Shizuku is installed, but needs to be started before CallReel can record calls.</string>
     <string name="permission_shizuku_install">Install Shizuku</string>
     <string name="permission_shizuku_open">Open Shizuku</string>
+
+    <!-- Shizuku Setup Walkthrough -->
+    <string name="shizuku_setup_why_title">Why is Shizuku required?</string>
+    <string name="shizuku_setup_why_body">Android blocks normal apps from recording both sides of a phone call. Shizuku is a free, open-source helper app that safely gives CallReel the system permission it needs without rooting your phone.</string>
+    <string name="shizuku_setup_get_play_store">Get Shizuku on Google Play</string>
+    <string name="shizuku_setup_get_github">No Google Play? Download from GitHub</string>
+    <string name="shizuku_setup_steps_title">How to set up Shizuku</string>
+    <string name="shizuku_setup_steps_title_start">How to start Shizuku</string>
+    <string name="shizuku_setup_step_1_title">Install Shizuku</string>
+    <string name="shizuku_setup_step_1_desc">Download and install Shizuku using Google Play or GitHub above.</string>
+    <string name="shizuku_setup_step_1_done">Shizuku is installed on your phone.</string>
+    <string name="shizuku_setup_step_2_title">Turn on Developer options</string>
+    <string name="shizuku_setup_step_2_desc">Open phone Settings → About phone (or Software information) and tap \"Build number\" 7 times.</string>
+    <string name="shizuku_setup_step_3_title">Enable Wireless debugging</string>
+    <string name="shizuku_setup_step_3_desc">Connect to Wi-Fi, open Settings → Developer options (sometimes under System), and turn on \"Wireless debugging\".</string>
+    <string name="shizuku_setup_step_4_title">Pair and start Shizuku</string>
+    <string name="shizuku_setup_step_4_desc">Open Shizuku, tap Pairing, and enter the pairing code from Wireless debugging. Then go back to Shizuku and tap Start.</string>
+    <string name="shizuku_setup_step_5_title">Allow CallReel</string>
+    <string name="shizuku_setup_step_5_desc">Come back here and tap \"Grant Access\" to allow CallReel to use Shizuku.</string>
+    <string name="shizuku_setup_root_note">Rooted phone? You can skip steps 2–4 and tap Start under Root inside Shizuku.</string>
+    <string name="shizuku_setup_full_guide">Open detailed Shizuku setup guide</string>
 
     <!-- Settings Screen: Section Titles -->
     <string name="settings_section_about">About</string>
