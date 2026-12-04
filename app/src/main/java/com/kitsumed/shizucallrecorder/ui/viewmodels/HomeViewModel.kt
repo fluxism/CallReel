@@ -13,12 +13,12 @@ package com.kitsumed.shizucallrecorder.ui.viewmodels
 import android.app.Application
 import android.app.PendingIntent
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.kitsumed.shizucallrecorder.R
 import com.kitsumed.shizucallrecorder.data.AppPreferences
-import com.kitsumed.shizucallrecorder.data.recordings.CallGroupItem
 import com.kitsumed.shizucallrecorder.data.recordings.RecordingItem
 import com.kitsumed.shizucallrecorder.data.recordings.RecordingsRepository
 import com.kitsumed.shizucallrecorder.integrations.drive.GoogleDriveBackupManager
@@ -27,10 +27,11 @@ import com.kitsumed.shizucallrecorder.playback.RecordingPlayerController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Owns the Recordings & Calls home experience, in-app waveform audio playback,
+ * Owns the Audio & Video tabs, in-app waveform audio playback, video thumbnail loading,
  * and Google Drive backup state.
  */
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
@@ -40,11 +41,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = RecordingsRepository(appContext)
     private val playerController = RecordingPlayerController(appContext, viewModelScope)
 
-    private val _recordings = MutableStateFlow<List<RecordingItem>>(emptyList())
-    val recordings: StateFlow<List<RecordingItem>> = _recordings.asStateFlow()
+    private val _audioRecordings = MutableStateFlow<List<RecordingItem>>(emptyList())
+    val audioRecordings: StateFlow<List<RecordingItem>> = _audioRecordings.asStateFlow()
 
-    private val _callGroups = MutableStateFlow<List<CallGroupItem>>(emptyList())
-    val callGroups: StateFlow<List<CallGroupItem>> = _callGroups.asStateFlow()
+    private val _videoRecordings = MutableStateFlow<List<RecordingItem>>(emptyList())
+    val videoRecordings: StateFlow<List<RecordingItem>> = _videoRecordings.asStateFlow()
+
+    private val _videoThumbnails = MutableStateFlow<Map<String, Bitmap>>(emptyMap())
+    val videoThumbnails: StateFlow<Map<String, Bitmap>> = _videoThumbnails.asStateFlow()
 
     private val _isLoading = MutableStateFlow(true)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -74,11 +78,24 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         _isDriveAutoUploadEnabled.value = preferences.isGoogleDriveAutoUploadEnabled()
         viewModelScope.launch {
             _isLoading.value = true
-            val list = repository.loadRecordings()
-            _recordings.value = list
-            _callGroups.value = buildCallGroups(list)
-            playerController.selectIfEmpty(list.firstOrNull())
+            val library = repository.loadLibrary()
+            _audioRecordings.value = library.audioRecordings
+            _videoRecordings.value = library.videoRecordings
+            playerController.selectIfEmpty(library.audioRecordings.firstOrNull())
             _isLoading.value = false
+
+            // Load video thumbnails asynchronously so list scrolling stays silky smooth.
+            val existingThumbs = _videoThumbnails.value
+            for (video in library.videoRecordings) {
+                val key = video.uri.toString()
+                if (key !in existingThumbs) {
+                    launch {
+                        repository.loadVideoThumbnail(video.uri)?.let { bmp ->
+                            _videoThumbnails.update { it + (key to bmp) }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -90,17 +107,23 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         _snackbarMessage.value = null
     }
 
-    // --- Playback Controls ---
+    // --- Audio Playback Controls ---
 
-    fun playOrToggle(item: RecordingItem) = playerController.playOrToggle(item)
+    fun playOrToggleAudio(item: RecordingItem) = playerController.playOrToggle(item)
 
-    fun togglePlayPause() = playerController.togglePlayPause()
+    fun toggleAudioPlayPause() = playerController.togglePlayPause()
 
-    fun seekToFraction(fraction: Float) = playerController.seekToFraction(fraction)
+    fun pauseAudioIfPlaying() {
+        if (playerController.state.value.isPlaying) {
+            playerController.togglePlayPause()
+        }
+    }
 
-    fun skipBackward15s() = playerController.seekBy(-15_000L)
+    fun seekAudioToFraction(fraction: Float) = playerController.seekToFraction(fraction)
 
-    fun skipForward15s() = playerController.seekBy(15_000L)
+    fun skipAudioBackward15s() = playerController.seekBy(-15_000L)
+
+    fun skipAudioForward15s() = playerController.seekBy(15_000L)
 
     // --- File Actions ---
 
@@ -131,10 +154,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- Google Drive Backup ---
 
-    /**
-     * Toggles the "Save to Google Drive" switch. When turning ON, requests Google Drive `drive.file`
-     * authorization (launching [onResolutionNeeded] if user consent is required).
-     */
     fun toggleGoogleDriveBackup(
         enabled: Boolean,
         onResolutionNeeded: (PendingIntent) -> Unit
@@ -166,7 +185,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Uploads a specific recording to Google Drive, falling back cleanly to the Google Drive app share sheet if OAuth isn't available. */
     fun uploadRecordingToDrive(
         item: RecordingItem,
         onResolutionNeeded: (PendingIntent) -> Unit
@@ -186,14 +204,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 is GoogleDriveBackupManager.UploadOutcome.Failed -> {
                     _uploadingUri.value = null
-                    // Fall back immediately to the native Google Drive app Save sheet so saving always works.
                     GoogleDriveBackupManager.openSaveToDriveApp(appContext, item.uri, item.mimeType)
                 }
             }
         }
     }
 
-    /** Completes a pending Drive toggle or upload after the user finishes Google's consent activity. */
     fun onDriveAuthorizationActivityResult(resultOk: Boolean, data: Intent?) {
         val enableAuto = pendingEnableAutoUpload
         val pendingItem = pendingDriveUploadItem
@@ -232,23 +248,6 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
                 _uploadingUri.value = null
             }
         }
-    }
-
-    private fun buildCallGroups(list: List<RecordingItem>): List<CallGroupItem> {
-        return list
-            .groupBy { it.displayTitle }
-            .map { (title, items) ->
-                val sorted = items.sortedByDescending { it.lastModifiedMs }
-                CallGroupItem(
-                    displayTitle = title,
-                    latestRecording = sorted.first(),
-                    recordingCount = sorted.size,
-                    totalDurationMs = sorted.sumOf { it.durationMs },
-                    videoCount = sorted.count { it.hasVideo },
-                    recordings = sorted
-                )
-            }
-            .sortedByDescending { it.latestRecording.lastModifiedMs }
     }
 
     override fun onCleared() {

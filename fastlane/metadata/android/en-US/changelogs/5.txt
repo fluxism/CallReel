@@ -1,0 +1,2 @@
+- Replaced Recordings/Calls tabs with dedicated Audio and Video tabs on the main screen
+- Added video thumbnail cards and a built-in full-screen in-app video player with scrubber and 15-second skip controls

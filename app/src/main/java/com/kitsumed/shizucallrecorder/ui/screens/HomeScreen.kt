@@ -14,6 +14,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,6 +22,7 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,8 +47,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CallMade
-import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
@@ -56,7 +56,6 @@ import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -93,7 +92,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -104,8 +105,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kitsumed.shizucallrecorder.R
 import com.kitsumed.shizucallrecorder.billing.BillingManager
 import com.kitsumed.shizucallrecorder.billing.ProEntitlement
-import com.kitsumed.shizucallrecorder.data.call.CallDirection
-import com.kitsumed.shizucallrecorder.data.recordings.CallGroupItem
 import com.kitsumed.shizucallrecorder.data.recordings.RecordingFileNameParser
 import com.kitsumed.shizucallrecorder.data.recordings.RecordingItem
 import com.kitsumed.shizucallrecorder.playback.PlaybackState
@@ -115,12 +114,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private enum class HomeTab { RECORDINGS, CALLS }
+private enum class HomeTab { AUDIO, VIDEO }
 
 /**
- * Primary CallReel screen modeled directly after the CallReel studio mockup:
- * connected CR header + settings gear, Recordings / Calls segmented pill tabs,
- * Save to Google Drive toggle, interactive call recordings list, and bottom waveform player dock.
+ * Primary CallReel screen modeled after the CallReel studio mockup:
+ * connected CR header + settings gear, Audio / Video segmented pill tabs,
+ * Save to Google Drive toggle, interactive audio waveform player dock, and built-in video player.
  */
 @Composable
 fun HomeScreen(
@@ -134,8 +133,9 @@ fun HomeScreen(
     val billingManager = remember(context) { BillingManager.getInstance(context) }
     val proState by billingManager.proState.collectAsState()
 
-    val recordings by viewModel.recordings.collectAsState()
-    val callGroups by viewModel.callGroups.collectAsState()
+    val audioRecordings by viewModel.audioRecordings.collectAsState()
+    val videoRecordings by viewModel.videoRecordings.collectAsState()
+    val videoThumbnails by viewModel.videoThumbnails.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val playbackState by viewModel.playbackState.collectAsState()
@@ -143,9 +143,10 @@ fun HomeScreen(
     val uploadingUri by viewModel.uploadingUri.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
 
-    var selectedTab by remember { mutableStateOf(HomeTab.RECORDINGS) }
+    var selectedTab by remember { mutableStateOf(HomeTab.AUDIO) }
     var showProUpgradeDialog by remember { mutableStateOf(false) }
     var showSearchBar by remember { mutableStateOf(false) }
+    var playingVideoItem by remember { mutableStateOf<RecordingItem?>(null) }
     var pendingDeleteItem by remember { mutableStateOf<RecordingItem?>(null) }
     var pendingRenameItem by remember { mutableStateOf<RecordingItem?>(null) }
 
@@ -178,39 +179,44 @@ fun HomeScreen(
         viewModel.consumeSnackbar()
     }
 
-    val filteredRecordings = remember(recordings, searchQuery) {
+    val filteredAudio = remember(audioRecordings, searchQuery) {
         if (searchQuery.isBlank()) {
-            recordings
+            audioRecordings
         } else {
             val q = searchQuery.trim()
-            recordings.filter {
+            audioRecordings.filter {
                 it.displayTitle.contains(q, ignoreCase = true) ||
                     it.fileName.contains(q, ignoreCase = true)
             }
         }
     }
 
-    val filteredCallGroups = remember(callGroups, searchQuery) {
+    val filteredVideo = remember(videoRecordings, searchQuery) {
         if (searchQuery.isBlank()) {
-            callGroups
+            videoRecordings
         } else {
             val q = searchQuery.trim()
-            callGroups.filter { it.displayTitle.contains(q, ignoreCase = true) }
+            videoRecordings.filter {
+                it.displayTitle.contains(q, ignoreCase = true) ||
+                    it.fileName.contains(q, ignoreCase = true)
+            }
         }
     }
+
+    val hasAnyRecordings = audioRecordings.isNotEmpty() || videoRecordings.isNotEmpty()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            if (playbackState.activeItem != null) {
+            if (selectedTab == HomeTab.AUDIO && playbackState.activeItem != null) {
                 WaveformPlayerDock(
                     playbackState = playbackState,
-                    onTogglePlayPause = viewModel::togglePlayPause,
-                    onSeekFraction = viewModel::seekToFraction,
-                    onSkipBack15 = viewModel::skipBackward15s,
-                    onSkipForward15 = viewModel::skipForward15s
+                    onTogglePlayPause = viewModel::toggleAudioPlayPause,
+                    onSeekFraction = viewModel::seekAudioToFraction,
+                    onSkipBack15 = viewModel::skipAudioBackward15s,
+                    onSkipForward15 = viewModel::skipAudioForward15s
                 )
             }
         }
@@ -275,7 +281,7 @@ fun HomeScreen(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (recordings.isNotEmpty()) {
+                    if (hasAnyRecordings) {
                         IconButton(onClick = {
                             showSearchBar = !showSearchBar
                             if (!showSearchBar) viewModel.setSearchQuery("")
@@ -297,9 +303,11 @@ fun HomeScreen(
                 }
             }
 
-            // Segmented Pill Tabs: Recordings | Calls
-            SegmentedPillTabs(
+            // Segmented Pill Tabs: Audio | Video
+            SegmentedMediaTabs(
                 selectedTab = selectedTab,
+                audioCount = audioRecordings.size,
+                videoCount = videoRecordings.size,
                 onSelectTab = { selectedTab = it },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -340,7 +348,7 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             // Main Content List
-            if (isLoading && recordings.isEmpty()) {
+            if (isLoading && !hasAnyRecordings) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -349,9 +357,10 @@ fun HomeScreen(
                 ) {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                 }
-            } else if (selectedTab == HomeTab.RECORDINGS) {
-                if (filteredRecordings.isEmpty()) {
-                    EmptyRecordingsState(
+            } else if (selectedTab == HomeTab.AUDIO) {
+                if (filteredAudio.isEmpty()) {
+                    EmptyMediaState(
+                        isVideoTab = false,
                         isFiltered = searchQuery.isNotBlank(),
                         onRefresh = viewModel::refreshRecordings,
                         onOpenSettings = onOpenSettings,
@@ -366,20 +375,17 @@ fun HomeScreen(
                             .weight(1f),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp)
                     ) {
-                        items(filteredRecordings, key = { it.uri.toString() }) { item ->
+                        items(filteredAudio, key = { it.uri.toString() }) { item ->
                             val isSelected = playbackState.activeItem?.uri == item.uri
                             val isPlayingThis = isSelected && playbackState.isPlaying
                             val isUploading = uploadingUri == item.uri
 
-                            RecordingRow(
+                            AudioRecordingRow(
                                 item = item,
                                 isSelected = isSelected,
                                 isPlaying = isPlayingThis,
                                 isUploading = isUploading,
-                                onPlayClick = { viewModel.playOrToggle(item) },
-                                onPlayVideoClick = item.pairedVideoUri?.let { videoUri ->
-                                    { openMediaExternally(context, videoUri, "video/mp4") }
-                                },
+                                onPlayClick = { viewModel.playOrToggleAudio(item) },
                                 onShareClick = { shareRecording(context, item) },
                                 onUploadDriveClick = {
                                     viewModel.uploadRecordingToDrive(item) { pendingIntent ->
@@ -398,55 +404,62 @@ fun HomeScreen(
                     }
                 }
             } else {
-                // Calls Tab
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (!proState.isProUnlocked) {
-                        item {
-                            ProStatusBanner(
-                                proState = proState,
-                                onUpgradeClick = {
-                                    billingManager.clearFeedback()
-                                    showProUpgradeDialog = true
-                                }
-                            )
-                        }
-                    }
+                // Video Tab
+                if (filteredVideo.isEmpty()) {
+                    EmptyMediaState(
+                        isVideoTab = true,
+                        isFiltered = searchQuery.isNotBlank(),
+                        onRefresh = viewModel::refreshRecordings,
+                        onOpenSettings = onOpenSettings,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(filteredVideo, key = { it.uri.toString() }) { item ->
+                            val thumb = videoThumbnails[item.uri.toString()]
+                            val isUploading = uploadingUri == item.uri
 
-                    if (filteredCallGroups.isEmpty()) {
-                        item {
-                            EmptyRecordingsState(
-                                isFiltered = searchQuery.isNotBlank(),
-                                onRefresh = viewModel::refreshRecordings,
-                                onOpenSettings = onOpenSettings,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 24.dp)
+                            VideoRecordingCard(
+                                item = item,
+                                thumbnail = thumb,
+                                isUploading = isUploading,
+                                onPlayClick = {
+                                    viewModel.pauseAudioIfPlaying()
+                                    playingVideoItem = item
+                                },
+                                onShareClick = { shareRecording(context, item) },
+                                onUploadDriveClick = {
+                                    viewModel.uploadRecordingToDrive(item) { pendingIntent ->
+                                        driveAuthLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
+                                    }
+                                },
+                                onRenameClick = { pendingRenameItem = item },
+                                onDeleteClick = { pendingDeleteItem = item }
                             )
                         }
-                    } else {
-                        items(filteredCallGroups, key = { it.displayTitle }) { group ->
-                            CallGroupCard(
-                                group = group,
-                                isPlayingLatest = playbackState.activeItem?.uri == group.latestRecording.uri && playbackState.isPlaying,
-                                onPlayLatest = { viewModel.playOrToggle(group.latestRecording) },
-                                onFilterToCaller = {
-                                    viewModel.setSearchQuery(group.displayTitle)
-                                    showSearchBar = true
-                                    selectedTab = HomeTab.RECORDINGS
-                                }
-                            )
-                        }
+                        item { Spacer(modifier = Modifier.height(16.dp)) }
                     }
-                    item { Spacer(modifier = Modifier.height(16.dp)) }
                 }
             }
         }
+    }
+
+    // In-App Video Player Dialog
+    playingVideoItem?.let { video ->
+        VideoPlayerDialog(
+            item = video,
+            onShare = { shareRecording(context, video) },
+            onOpenExternally = { openMediaExternally(context, video.uri, video.mimeType) },
+            onDismiss = { playingVideoItem = null }
+        )
     }
 
     // Pro Upgrade Modal
@@ -527,8 +540,10 @@ fun HomeScreen(
 }
 
 @Composable
-private fun SegmentedPillTabs(
+private fun SegmentedMediaTabs(
     selectedTab: HomeTab,
+    audioCount: Int,
+    videoCount: Int,
     onSelectTab: (HomeTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -542,9 +557,20 @@ private fun SegmentedPillTabs(
                 .fillMaxWidth()
                 .padding(4.dp)
         ) {
+            val audioLabel = if (audioCount > 0) {
+                "${stringResource(R.string.home_tab_audio)} ($audioCount)"
+            } else {
+                stringResource(R.string.home_tab_audio)
+            }
+            val videoLabel = if (videoCount > 0) {
+                "${stringResource(R.string.home_tab_video)} ($videoCount)"
+            } else {
+                stringResource(R.string.home_tab_video)
+            }
+
             listOf(
-                HomeTab.RECORDINGS to stringResource(R.string.home_tab_recordings),
-                HomeTab.CALLS to stringResource(R.string.home_tab_calls)
+                HomeTab.AUDIO to audioLabel,
+                HomeTab.VIDEO to videoLabel
             ).forEach { (tab, label) ->
                 val isSelected = selectedTab == tab
                 Surface(
@@ -639,13 +665,12 @@ private fun GoogleDriveToggleCard(
 }
 
 @Composable
-private fun RecordingRow(
+private fun AudioRecordingRow(
     item: RecordingItem,
     isSelected: Boolean,
     isPlaying: Boolean,
     isUploading: Boolean,
     onPlayClick: () -> Unit,
-    onPlayVideoClick: (() -> Unit)?,
     onShareClick: () -> Unit,
     onUploadDriveClick: () -> Unit,
     onRenameClick: () -> Unit,
@@ -706,31 +731,6 @@ private fun RecordingRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                if (item.hasVideo) {
-                    Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Videocam,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(11.dp)
-                            )
-                            Text(
-                                text = "MP4",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
                 if (item.isUploadedToDrive) {
                     Icon(
                         imageVector = Icons.Default.CloudDone,
@@ -767,90 +767,32 @@ private fun RecordingRow(
             )
         }
 
-        Box {
-            IconButton(
-                onClick = { menuExpanded = true },
-                modifier = Modifier.size(32.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.MoreVert,
-                    contentDescription = stringResource(R.string.home_more_actions),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            DropdownMenu(
-                expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false }
-            ) {
-                if (onPlayVideoClick != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.home_action_play_video)) },
-                        leadingIcon = { Icon(Icons.Default.Videocam, contentDescription = null) },
-                        onClick = {
-                            menuExpanded = false
-                            onPlayVideoClick()
-                        }
-                    )
-                }
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.drive_action_save_to_drive)) },
-                    leadingIcon = { Icon(Icons.Default.CloudUpload, contentDescription = null) },
-                    onClick = {
-                        menuExpanded = false
-                        onUploadDriveClick()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.general_share)) },
-                    leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
-                    onClick = {
-                        menuExpanded = false
-                        onShareClick()
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.home_action_rename)) },
-                    leadingIcon = { Icon(Icons.Default.DriveFileRenameOutline, contentDescription = null) },
-                    onClick = {
-                        menuExpanded = false
-                        onRenameClick()
-                    }
-                )
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = stringResource(R.string.general_delete),
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            Icons.Default.Delete,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                    },
-                    onClick = {
-                        menuExpanded = false
-                        onDeleteClick()
-                    }
-                )
-            }
-        }
+        RecordingOverflowMenu(
+            expanded = menuExpanded,
+            onExpandedChange = { menuExpanded = it },
+            onUploadDriveClick = onUploadDriveClick,
+            onShareClick = onShareClick,
+            onRenameClick = onRenameClick,
+            onDeleteClick = onDeleteClick
+        )
     }
 }
 
 @Composable
-private fun CallGroupCard(
-    group: CallGroupItem,
-    isPlayingLatest: Boolean,
-    onPlayLatest: () -> Unit,
-    onFilterToCaller: () -> Unit
+private fun VideoRecordingCard(
+    item: RecordingItem,
+    thumbnail: Bitmap?,
+    isUploading: Boolean,
+    onPlayClick: () -> Unit,
+    onShareClick: () -> Unit,
+    onUploadDriveClick: () -> Unit,
+    onRenameClick: () -> Unit,
+    onDeleteClick: () -> Unit
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
+
     Surface(
-        onClick = onFilterToCaller,
+        onClick = onPlayClick,
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -858,73 +800,196 @@ private fun CallGroupCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Video Thumbnail Preview with Play Badge & Duration Pill
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
+                    .width(96.dp)
+                    .height(68.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = when (group.latestRecording.direction) {
-                        CallDirection.INCOMING -> Icons.AutoMirrored.Filled.CallReceived
-                        CallDirection.OUTGOING -> Icons.AutoMirrored.Filled.CallMade
-                        null -> Icons.Default.Phone
-                    },
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = group.displayTitle,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                val summary = buildString {
-                    append(group.recordingCount)
-                    append(if (group.recordingCount == 1) " recording" else " recordings")
-                    append(" · ")
-                    append(RecordingFileNameParser.formatDuration(group.totalDurationMs))
-                    if (group.videoCount > 0) {
-                        append(" · ")
-                        append(group.videoCount)
-                        append(" video")
-                    }
+                if (thumbnail != null) {
+                    Image(
+                        bitmap = thumbnail.asImageBitmap(),
+                        contentDescription = item.displayTitle,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.25f))
+                    )
                 }
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
 
-            Surface(
-                onClick = onPlayLatest,
-                shape = CircleShape,
-                color = if (isPlayingLatest) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer
-            ) {
                 Box(
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.92f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (isPlayingLatest) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = stringResource(R.string.general_play),
-                        tint = if (isPlayingLatest) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = stringResource(R.string.home_action_play_video),
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = Color.Black.copy(alpha = 0.72f),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(4.dp)
+                ) {
+                    Text(
+                        text = RecordingFileNameParser.formatDuration(item.durationMs),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                     )
                 }
             }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = item.displayTitle,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (item.isUploadedToDrive) {
+                        Icon(
+                            imageVector = Icons.Default.CloudDone,
+                            contentDescription = stringResource(R.string.drive_synced_badge),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(3.dp))
+
+                val metaLine = buildString {
+                    append(formatRelativeTimestamp(item.lastModifiedMs))
+                    val sizeText = RecordingFileNameParser.formatFileSize(item.sizeBytes)
+                    if (sizeText.isNotEmpty()) {
+                        append(" · ")
+                        append(sizeText)
+                    }
+                }
+                Text(
+                    text = metaLine,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (isUploading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            RecordingOverflowMenu(
+                expanded = menuExpanded,
+                onExpandedChange = { menuExpanded = it },
+                onUploadDriveClick = onUploadDriveClick,
+                onShareClick = onShareClick,
+                onRenameClick = onRenameClick,
+                onDeleteClick = onDeleteClick
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecordingOverflowMenu(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onUploadDriveClick: () -> Unit,
+    onShareClick: () -> Unit,
+    onRenameClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
+    Box {
+        IconButton(
+            onClick = { onExpandedChange(true) },
+            modifier = Modifier.size(32.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.MoreVert,
+                contentDescription = stringResource(R.string.home_more_actions),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { onExpandedChange(false) }
+        ) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.drive_action_save_to_drive)) },
+                leadingIcon = { Icon(Icons.Default.CloudUpload, contentDescription = null) },
+                onClick = {
+                    onExpandedChange(false)
+                    onUploadDriveClick()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.general_share)) },
+                leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                onClick = {
+                    onExpandedChange(false)
+                    onShareClick()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.home_action_rename)) },
+                leadingIcon = { Icon(Icons.Default.DriveFileRenameOutline, contentDescription = null) },
+                onClick = {
+                    onExpandedChange(false)
+                    onRenameClick()
+                }
+            )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = stringResource(R.string.general_delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                },
+                onClick = {
+                    onExpandedChange(false)
+                    onDeleteClick()
+                }
+            )
         }
     }
 }
@@ -1157,7 +1222,8 @@ private fun WaveformPlayerDock(
 }
 
 @Composable
-private fun EmptyRecordingsState(
+private fun EmptyMediaState(
+    isVideoTab: Boolean,
     isFiltered: Boolean,
     onRefresh: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -1176,7 +1242,7 @@ private fun EmptyRecordingsState(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Default.Mic,
+                imageVector = if (isVideoTab) Icons.Default.Videocam else Icons.Default.Mic,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(32.dp)
@@ -1184,10 +1250,10 @@ private fun EmptyRecordingsState(
         }
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = if (isFiltered) {
-                stringResource(R.string.home_empty_search_title)
-            } else {
-                stringResource(R.string.home_empty_title)
+            text = when {
+                isFiltered -> stringResource(R.string.home_empty_search_title)
+                isVideoTab -> stringResource(R.string.home_empty_video_title)
+                else -> stringResource(R.string.home_empty_title)
             },
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
@@ -1195,10 +1261,10 @@ private fun EmptyRecordingsState(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = if (isFiltered) {
-                stringResource(R.string.home_empty_search_subtitle)
-            } else {
-                stringResource(R.string.home_empty_subtitle)
+            text = when {
+                isFiltered -> stringResource(R.string.home_empty_search_subtitle)
+                isVideoTab -> stringResource(R.string.home_empty_video_subtitle)
+                else -> stringResource(R.string.home_empty_subtitle)
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1232,7 +1298,7 @@ private fun formatRelativeTimestamp(timestampMs: Long): String {
 
 private fun shareRecording(context: Context, item: RecordingItem) {
     val shareIntent = Intent(Intent.ACTION_SEND).apply {
-        type = item.mimeType.ifBlank { "audio/*" }
+        type = item.mimeType.ifBlank { if (item.isVideo) "video/mp4" else "audio/*" }
         putExtra(Intent.EXTRA_STREAM, item.uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }

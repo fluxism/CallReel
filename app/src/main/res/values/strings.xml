@@ -350,9 +350,9 @@
     <string name="settings_debug_force_pro">Simulate Pro unlocked (debug)</string>
     <string name="settings_debug_force_pro_description">Debug-only toggle to test unlimited recording without a Play Billing transaction.</string>
 
-    <!-- Home Screen (Recordings, Calls & Audio Player) -->
-    <string name="home_tab_recordings">Recordings</string>
-    <string name="home_tab_calls">Calls</string>
+    <!-- Home Screen (Audio, Video & Built-In Players) -->
+    <string name="home_tab_audio">Audio</string>
+    <string name="home_tab_video">Video</string>
     <string name="home_search_recordings">Search recordings</string>
     <string name="home_search_hint">Search caller or filename…</string>
     <string name="home_more_actions">More actions</string>
@@ -363,11 +363,15 @@
     <string name="home_recording_rename_failed">Could not rename recording.</string>
     <string name="home_skip_back_15">Rewind 15 seconds</string>
     <string name="home_skip_forward_15">Forward 15 seconds</string>
-    <string name="home_empty_title">No recordings yet</string>
-    <string name="home_empty_subtitle">Your recorded phone and video calls will appear here ready to play.</string>
+    <string name="home_empty_title">No audio recordings yet</string>
+    <string name="home_empty_subtitle">Your recorded phone calls will appear here ready to play.</string>
+    <string name="home_empty_video_title">No video recordings yet</string>
+    <string name="home_empty_video_subtitle">Enable video call recording in Settings to capture MP4 video calls on Android 14+.</string>
     <string name="home_empty_search_title">No matching recordings</string>
     <string name="home_empty_search_subtitle">Try a different caller name or phone number.</string>
     <string name="home_refresh">Refresh</string>
+    <string name="home_video_playback_error">Could not play this video inside CallReel.</string>
+    <string name="home_video_open_external">Open in external player</string>
 
     <!-- Google Drive Backup -->
     <string name="drive_save_switch_title">Save to Google Drive</string>
