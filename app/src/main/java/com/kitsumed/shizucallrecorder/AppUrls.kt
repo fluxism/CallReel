@@ -38,4 +38,10 @@ object AppUrls {
 
     /** Shizuku's Google Play Store page, opened when Shizuku is not installed. */
     const val SHIZUKU_PLAY_STORE = "https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api"
+
+    /** Shizuku's GitHub releases page (maintained fork), for devices without Google Play. */
+    const val SHIZUKU_GITHUB_RELEASES = "https://github.com/thedjchi/Shizuku/releases"
+
+    /** Shizuku's detailed setup wiki page. */
+    const val SHIZUKU_SETUP_GUIDE = "https://github.com/thedjchi/Shizuku/wiki/Setup"
 }

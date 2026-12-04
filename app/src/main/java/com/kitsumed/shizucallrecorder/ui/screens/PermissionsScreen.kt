@@ -55,6 +55,10 @@ import com.kitsumed.shizucallrecorder.onboarding.OnboardingStatus
 import com.kitsumed.shizucallrecorder.services.callDetection.CallDetectionMode
 import com.kitsumed.shizucallrecorder.system.openAppSettings
 import com.kitsumed.shizucallrecorder.system.openGithubReportIssue
+import com.kitsumed.shizucallrecorder.system.openShizukuGithub
+import com.kitsumed.shizucallrecorder.system.openShizukuManager
+import com.kitsumed.shizucallrecorder.system.openShizukuPlayStore
+import com.kitsumed.shizucallrecorder.system.openShizukuSetupGuide
 import com.kitsumed.shizucallrecorder.ui.common.M3DropdownField
 import com.kitsumed.shizucallrecorder.ui.common.OptionItem
 import com.kitsumed.shizucallrecorder.ui.common.ToggleListItem
@@ -271,6 +275,10 @@ fun PermissionsScreen(
             viewModel.onCallDetectionModeChanged(newMode)
             onPermissionGranted() // Refresh the UI after changing the mode
         },
+        onOpenShizukuPlayStore = { activityContext.openShizukuPlayStore() },
+        onOpenShizukuGithub = { activityContext.openShizukuGithub() },
+        onOpenShizukuApp = { activityContext.openShizukuManager() },
+        onOpenShizukuSetupGuide = { activityContext.openShizukuSetupGuide() },
         isProcessingGrantingRequest = isProcessingGrantingRequest,
         modifier = modifier.pointerInput(Unit) {
             detectTapGestures(
@@ -297,6 +305,10 @@ fun PermissionsContent(
     status: OnboardingStatus.Status,
     onGrantAccessButtonClick: () -> Unit,
     onCallDetectionModeChanged: (CallDetectionMode) -> Unit,
+    onOpenShizukuPlayStore: () -> Unit,
+    onOpenShizukuGithub: () -> Unit,
+    onOpenShizukuApp: () -> Unit,
+    onOpenShizukuSetupGuide: () -> Unit,
     isProcessingGrantingRequest: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -334,16 +346,14 @@ fun PermissionsContent(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                PermissionCard(
-                    label = stringResource(R.string.permission_shizuku_label),
-                    description = stringResource(R.string.permission_shizuku_description),
-                    granted = status.shizukuRunning && status.shizukuPermissionGranted,
-                    statusOverride = when {
-                        !status.shizukuRunning && !status.shizukuInstalled -> stringResource(R.string.permission_shizuku_not_installed)
-                        !status.shizukuRunning -> stringResource(R.string.permission_shizuku_not_running)
-                        !status.shizukuPermissionGranted -> stringResource(R.string.permissions_status_required)
-                        else -> null
-                    }
+                ShizukuPermissionCard(
+                    shizukuInstalled = status.shizukuInstalled,
+                    shizukuRunning = status.shizukuRunning,
+                    shizukuPermissionGranted = status.shizukuPermissionGranted,
+                    onOpenPlayStore = onOpenShizukuPlayStore,
+                    onOpenGithub = onOpenShizukuGithub,
+                    onOpenShizukuApp = onOpenShizukuApp,
+                    onOpenSetupGuide = onOpenShizukuSetupGuide
                 )
 
                 val globalPermissions = listOf(
@@ -430,12 +440,17 @@ fun PermissionsContent(
                         strokeWidth = 2.dp
                     )
                 } else {
+                    val shizukuCardState = resolveShizukuCardState(
+                        shizukuInstalled = status.shizukuInstalled,
+                        shizukuRunning = status.shizukuRunning,
+                        shizukuPermissionGranted = status.shizukuPermissionGranted
+                    )
                     Text(
                         text = when {
-                            status.isComplete()                                -> stringResource(R.string.general_continue)
-                            !status.shizukuRunning && !status.shizukuInstalled -> stringResource(R.string.permission_shizuku_install)
-                            !status.shizukuRunning                             -> stringResource(R.string.permission_shizuku_open)
-                            else                                               -> stringResource(R.string.permissions_grant_access)
+                            status.isComplete()                                 -> stringResource(R.string.general_continue)
+                            shizukuCardState == ShizukuCardState.NOT_INSTALLED  -> stringResource(R.string.permission_shizuku_install)
+                            shizukuCardState == ShizukuCardState.NOT_RUNNING    -> stringResource(R.string.permission_shizuku_open)
+                            else                                                -> stringResource(R.string.permissions_grant_access)
                         }
                     )
                 }
@@ -530,6 +545,10 @@ private fun PermissionsScreenPreview() {
             ),
             onGrantAccessButtonClick = {},
             onCallDetectionModeChanged = {},
+            onOpenShizukuPlayStore = {},
+            onOpenShizukuGithub = {},
+            onOpenShizukuApp = {},
+            onOpenShizukuSetupGuide = {},
             isProcessingGrantingRequest = false
         )
     }

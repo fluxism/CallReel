@@ -82,15 +82,17 @@ object OnboardingStatus {
             it.isGranted(context)
         }
 
+        val shizukuInstalled = ShizukuConnectionManager.isInstalled(context)
+
         return Status(
             disclaimerAccepted       = preferences.isDisclaimerAccepted(),
             notificationsGranted     = PermissionChecks.hasNotificationPermission(context),
             contactsGranted          = PermissionChecks.hasContactsPermission(context),
             batteryExempted          = PermissionChecks.hasBatteryExemption(context),
             storageSelected          = SafHelper.isFolderValid(context, storageUri),
-            shizukuInstalled         = ShizukuConnectionManager.isInstalled(context),
+            shizukuInstalled         = shizukuInstalled,
             // Special check here, if the auto-manage option was enabled, users already passed this check, and we can assume app will be able to start/stop Shizuku as needed.
-            shizukuRunning           = ShizukuConnectionManager.isAvailable() || preferences.isShizukuAutoManageEnabled(),
+            shizukuRunning           = ShizukuConnectionManager.isAvailable() || (shizukuInstalled && preferences.isShizukuAutoManageEnabled()),
             // We provide the context to use the Android Permission system as a fallback. Since if isShizukuAutoManageEnabled is enabled, we can assume the
             // shizuku server may not be running at the moment.
             shizukuPermissionGranted = ShizukuConnectionManager.hasPermission(context),

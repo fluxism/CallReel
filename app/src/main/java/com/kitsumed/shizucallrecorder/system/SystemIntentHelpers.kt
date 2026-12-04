@@ -9,6 +9,7 @@
 package com.kitsumed.shizucallrecorder.system
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -73,8 +74,23 @@ fun Context.openShizukuManager() {
     if (launchIntent != null) {
         launchSmartIntent(launchIntent)
     } else {
-        launchSmartIntent(Intent(Intent.ACTION_VIEW).apply { data = AppUrls.SHIZUKU_PLAY_STORE.toUri() })
+        openShizukuPlayStore()
     }
+}
+
+/** Opens Shizuku's Google Play Store page in the Play Store or browser. */
+fun Context.openShizukuPlayStore() {
+    launchSmartIntent(Intent(Intent.ACTION_VIEW).apply { data = AppUrls.SHIZUKU_PLAY_STORE.toUri() })
+}
+
+/** Opens Shizuku's GitHub releases page in the browser. */
+fun Context.openShizukuGithub() {
+    launchSmartIntent(Intent(Intent.ACTION_VIEW).apply { data = AppUrls.SHIZUKU_GITHUB_RELEASES.toUri() })
+}
+
+/** Opens Shizuku's detailed setup guide wiki page in the browser. */
+fun Context.openShizukuSetupGuide() {
+    launchSmartIntent(Intent(Intent.ACTION_VIEW).apply { data = AppUrls.SHIZUKU_SETUP_GUIDE.toUri() })
 }
 
 /** Opens the project GitHub page in the browser. */
@@ -115,5 +131,9 @@ private fun Context.launchSmartIntent(intent: Intent) {
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
-    startActivity(intent)
+    try {
+        startActivity(intent)
+    } catch (e: ActivityNotFoundException) {
+        AppLogger.e("No app available to handle intent: $intent", e)
+    }
 }
