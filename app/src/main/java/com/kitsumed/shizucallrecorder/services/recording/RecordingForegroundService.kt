@@ -29,6 +29,7 @@ import com.kitsumed.shizucallrecorder.data.recording.VideoRecordingSupport
 import com.kitsumed.shizucallrecorder.services.recording.video.CameraUseDetector
 import com.kitsumed.shizucallrecorder.services.recording.video.VideoTrigger
 import com.kitsumed.shizucallrecorder.services.recording.video.VideoTriggerPolicy
+import com.kitsumed.shizucallrecorder.integrations.drive.GoogleDriveBackupManager
 import com.kitsumed.shizucallrecorder.integrations.shizuku.ShizukuConnectionManager
 import com.kitsumed.shizucallrecorder.integrations.shizuku.VideoShellConnectionManager
 import com.kitsumed.shizucallrecorder.utils.AppLogger
@@ -598,6 +599,15 @@ class RecordingForegroundService : Service() {
         AppLogger.i("Stopping active recording session, removing foreground notification and stopping service...")
         activeSession.release()
         videoShellManager.unbind(remove = false)
+
+        // If the user enabled automatic Google Drive backup, enqueue background upload safely outside service lifecycle.
+        if (appPreferences.isGoogleDriveAutoUploadEnabled()) {
+            GoogleDriveBackupManager.enqueuePostCallUpload(
+                context = applicationContext,
+                audioUri = activeSession.currentRecordingUri,
+                videoUri = activeSession.currentVideoUri
+            )
+        }
 
         // If the user has enabled post-recording file actions, show a notification with options.
         if (appPreferences.isPostRecordingFileActionsNotificationEnabled()) {

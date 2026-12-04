@@ -234,3 +234,16 @@ To attach your custom domain **`callreel.app`**:
 2. Click **Set up a custom domain**, add `callreel.app` (and optionally `www.callreel.app` with a redirect rule to `callreel.app`).
 3. Confirm DNS records activate SSL automatically (~1–2 minutes).
 4. *(Optional CI auto-deploy)* Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets in GitHub so pushes to `website/**` auto-deploy via `.github/workflows/deploy-website.yml`.
+
+---
+
+## 8. Optional: Enabling Automatic Google Drive Upload (OAuth Setup)
+
+Manual **"Save to Google Drive"** from any recording's `⋮` menu works out of the box via the Google Drive app. To enable **automatic silent background uploads** when users turn on the **Save to Google Drive** switch:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), create/select a project and enable **Google Drive API**.
+2. Under **Google Auth Platform → Data Access**, add the non-restricted scope `https://www.googleapis.com/auth/drive.file` (per-file access to files created by CallReel — no restricted-scope CASA audit needed).
+3. Under **Google Auth Platform → Clients**, create an **Android** OAuth 2.0 Client ID with:
+   - Package name: `io.github.fluxism.callreel`
+   - SHA-1 signing fingerprint from your **Google Play App Signing** certificate (found in Play Console → *Setup → App signing*) + a second client for your local upload/debug keystore SHA-1 if testing locally.
+

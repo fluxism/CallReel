@@ -40,6 +40,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Key
@@ -80,12 +81,12 @@ import com.kitsumed.shizucallrecorder.system.openGithubReportIssue
 import com.kitsumed.shizucallrecorder.system.openGithubWiki
 import com.kitsumed.shizucallrecorder.system.storage.SafHelper
 import com.kitsumed.shizucallrecorder.system.takePersistableFolderPermission
+import com.kitsumed.shizucallrecorder.ui.common.CallReelLogoMark
 import com.kitsumed.shizucallrecorder.ui.common.ContactSelectionDialog
 import com.kitsumed.shizucallrecorder.ui.common.FileNameFormatDialog
 import com.kitsumed.shizucallrecorder.ui.common.M3DropdownField
 import com.kitsumed.shizucallrecorder.ui.common.OptionItem
 import com.kitsumed.shizucallrecorder.ui.common.ToggleListItem
-import com.kitsumed.shizucallrecorder.ui.theme.CallReelCoralRecord
 import com.kitsumed.shizucallrecorder.ui.theme.ShizuCallRecorderTheme
 import com.kitsumed.shizucallrecorder.ui.viewmodels.ContactPickerState
 import com.kitsumed.shizucallrecorder.ui.viewmodels.ContactPickerType
@@ -119,6 +120,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
+    onNavigateBack: (() -> Unit)? = null,
     openProUpgradeRequested: Boolean = false,
     onProUpgradeRequestConsumed: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -164,6 +166,7 @@ fun SettingsScreen(
         updateTrigger = updateTrigger,
         actions = viewModel,
         proState = proState,
+        onNavigateBack = onNavigateBack,
         onOpenProUpgrade = {
             billingManager.clearFeedback()
             showProUpgradeDialog = true
@@ -230,6 +233,7 @@ fun SettingsContent(
     updateTrigger: Int,
     actions: SettingsActions,
     proState: ProState = ProState(),
+    onNavigateBack: (() -> Unit)? = null,
     onOpenProUpgrade: () -> Unit = {},
     onDebugForceProChanged: (Boolean) -> Unit = {},
     contactPickerState: ContactPickerState?,
@@ -263,16 +267,24 @@ fun SettingsContent(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(12.dp)
-                                .clip(CircleShape)
-                                .background(CallReelCoralRecord)
-                        )
+                        if (onNavigateBack != null) {
+                            IconButton(onClick = onNavigateBack) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.general_close)
+                                )
+                            }
+                        } else {
+                            CallReelLogoMark(
+                                width = 30.dp,
+                                height = 20.dp,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
                         Text(
-                            text = stringResource(R.string.app_name),
+                            text = stringResource(R.string.general_settings),
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold
                         )

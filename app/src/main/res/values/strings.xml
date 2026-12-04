@@ -350,6 +350,42 @@
     <string name="settings_debug_force_pro">Simulate Pro unlocked (debug)</string>
     <string name="settings_debug_force_pro_description">Debug-only toggle to test unlimited recording without a Play Billing transaction.</string>
 
+    <!-- Home Screen (Recordings, Calls & Audio Player) -->
+    <string name="home_tab_recordings">Recordings</string>
+    <string name="home_tab_calls">Calls</string>
+    <string name="home_search_recordings">Search recordings</string>
+    <string name="home_search_hint">Search caller or filename…</string>
+    <string name="home_more_actions">More actions</string>
+    <string name="home_action_play_video">Play video</string>
+    <string name="home_action_rename">Rename</string>
+    <string name="home_rename_recording_title">Rename Recording</string>
+    <string name="home_recording_renamed">Recording renamed.</string>
+    <string name="home_recording_rename_failed">Could not rename recording.</string>
+    <string name="home_skip_back_15">Rewind 15 seconds</string>
+    <string name="home_skip_forward_15">Forward 15 seconds</string>
+    <string name="home_empty_title">No recordings yet</string>
+    <string name="home_empty_subtitle">Your recorded phone and video calls will appear here ready to play.</string>
+    <string name="home_empty_search_title">No matching recordings</string>
+    <string name="home_empty_search_subtitle">Try a different caller name or phone number.</string>
+    <string name="home_refresh">Refresh</string>
+
+    <!-- Google Drive Backup -->
+    <string name="drive_save_switch_title">Save to Google Drive</string>
+    <string name="drive_save_switch_subtitle_on">Auto-uploading new calls to CallReel Recordings</string>
+    <string name="drive_save_switch_subtitle_off">Off · Recordings stay on this device only</string>
+    <string name="drive_action_save_to_drive">Save to Google Drive</string>
+    <string name="drive_synced_badge">Saved to Google Drive</string>
+    <string name="drive_auto_backup_enabled_msg">Google Drive backup enabled. New recordings will upload automatically.</string>
+    <string name="drive_auto_backup_disabled_msg">Google Drive auto-backup turned off.</string>
+    <string name="drive_auth_canceled_msg">Google Drive sign-in canceled.</string>
+    <string name="drive_auth_setup_hint">Google Drive sign-in is not configured for this build yet. You can still use Save to Google Drive from any recording menu.</string>
+    <string name="drive_upload_success_msg">Saved \"%1$s\" to Google Drive.</string>
+    <string name="drive_share_chooser_title">Save to Google Drive</string>
+    <string name="drive_notification_uploaded_title">Backed up to Google Drive</string>
+    <string name="drive_notification_uploaded_body">Saved %1$d recording file(s) to %2$s.</string>
+    <string name="drive_notification_auth_title">Google Drive sign-in needed</string>
+    <string name="drive_notification_auth_body">Open CallReel to re-authorize Google Drive backup.</string>
+
     <!-- ContactSelection Dialog -->
     <string name="contact_search_hint">Search by name or number...</string>
     <string name="contact_select_all">Select all</string>

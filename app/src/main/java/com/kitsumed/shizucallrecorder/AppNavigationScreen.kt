@@ -8,6 +8,7 @@
 
 package com.kitsumed.shizucallrecorder
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -34,11 +35,13 @@ import com.kitsumed.shizucallrecorder.billing.BillingManager
 import com.kitsumed.shizucallrecorder.data.AppPreferences
 import com.kitsumed.shizucallrecorder.onboarding.OnboardingStatus
 import com.kitsumed.shizucallrecorder.ui.screens.DisclaimerScreen
+import com.kitsumed.shizucallrecorder.ui.screens.HomeScreen
 import com.kitsumed.shizucallrecorder.ui.screens.PermissionsScreen
 import com.kitsumed.shizucallrecorder.ui.screens.SettingsScreen
 import com.kitsumed.shizucallrecorder.ui.screens.SponsorScreen
 import com.kitsumed.shizucallrecorder.ui.theme.ShizuCallRecorderTheme
 import com.kitsumed.shizucallrecorder.ui.viewmodels.AppNavigationViewModel
+import com.kitsumed.shizucallrecorder.ui.viewmodels.HomeViewModel
 import com.kitsumed.shizucallrecorder.ui.viewmodels.SettingsViewModel
 
 /**
@@ -72,6 +75,12 @@ fun AppNavigationScreen(
     // SettingsViewModel - the "Brain" for settings: owns theme + preference state.
     val settingsViewModel: SettingsViewModel = viewModel()
 
+    // HomeViewModel - owns recordings list, calls tab, audio player, and Google Drive toggle.
+    val homeViewModel: HomeViewModel = viewModel()
+
+    // Controls navigation between the main Home screen and the Settings screen.
+    var isViewingSettings by remember { mutableStateOf(false) }
+
     /**
      * [collectAsState] bridges the [AppNavigationViewModel.onboardingStatus] `StateFlow` to Compose.
      * Every time the flow emits a new [OnboardingStatus.Status] value, Compose triggers a
@@ -99,7 +108,11 @@ fun AppNavigationScreen(
 
     // resolveScreen reads the flow-backed onboardingStatus - no direct preference reads here,
     // which is what caused the stale-state bug that existed before this architecture.
-    val screenState = resolveScreen(onboardingStatus)
+    val screenState = resolveScreen(onboardingStatus, isViewingSettings)
+
+    BackHandler(enabled = screenState == AppScreen.Settings) {
+        isViewingSettings = false
+    }
 
     // Trigger when the app resume activity, we want to refresh the navigation screens since
     // the user may have changed something in the system settings (e.g. granted a permission) that affects the onboarding status.
@@ -146,6 +159,15 @@ fun AppNavigationScreen(
                     onPermissionGranted = { appNavViewModel.refresh() }
                 )
 
+                AppScreen.Home -> {
+                    HomeScreen(
+                        viewModel = homeViewModel,
+                        onOpenSettings = { isViewingSettings = true },
+                        openProUpgradeRequested = openProUpgradeRequested,
+                        onProUpgradeRequestConsumed = onProUpgradeRequestConsumed
+                    )
+                }
+
                 AppScreen.Settings -> {
                     val lastReminderTime = preferences.getLastForcedReminderSupportProjectTimeInApp()
                     val currentTime = System.currentTimeMillis()
@@ -166,6 +188,7 @@ fun AppNavigationScreen(
                     } else {
                         SettingsScreen(
                             viewModel = settingsViewModel,
+                            onNavigateBack = { isViewingSettings = false },
                             openProUpgradeRequested = openProUpgradeRequested,
                             onProUpgradeRequestConsumed = onProUpgradeRequestConsumed
                         )
@@ -186,29 +209,18 @@ private enum class AppScreen {
     /** One or more required permissions are still missing. */
     Permissions,
 
-    /** Everything is set up. Show the settings. */
+    /** Main Recordings & Calls browser with waveform player. */
+    Home,
+
+    /** Configuration & app preferences. */
     Settings
 }
 
-/**
- * Maps an [OnboardingStatus.Status] snapshot to the [AppScreen] that should be visible.
- *
- * The logic is intentionally linear:
- *  1. Disclaimer first — the user must accept before anything else is shown.
- *  2. Permissions next — every required permission must be granted.
- *  3. Settings last — shown only when the setup is fully complete.
- *
- * Relying on [OnboardingStatus.Status] (part of the `StateFlow`) instead of reading preferences
- * directly ensures that each acceptance/grant emits a new value through the flow, which
- * triggers a refresh (recompose) in [AppNavigationScreen] and advances the user automatically.
- *
- * @param status The latest snapshot emitted by [AppNavigationViewModel.onboardingStatus].
- * @return The [AppScreen] that matches the user's current setup progress.
- */
-private fun resolveScreen(status: OnboardingStatus.Status): AppScreen {
+private fun resolveScreen(status: OnboardingStatus.Status, isViewingSettings: Boolean): AppScreen {
     return when {
         !status.disclaimerAccepted -> AppScreen.Disclaimer
         !status.isComplete()       -> AppScreen.Permissions
-        else                       -> AppScreen.Settings
+        isViewingSettings          -> AppScreen.Settings
+        else                       -> AppScreen.Home
     }
 }

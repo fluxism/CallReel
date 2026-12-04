@@ -1,0 +1,3 @@
+- New CallReel Studio UI matching callreel.app with Royal Violet & Lilac theme across screens, notifications, and floating overlay
+- Added main Recordings & Calls browser with built-in waveform audio player, scrub bar, and 15-second skip controls
+- Added optional "Save to Google Drive" toggle and per-recording Drive upload action
