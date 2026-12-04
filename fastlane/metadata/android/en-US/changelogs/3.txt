@@ -1,0 +1,4 @@
+- Google Play Store release preparation with CallReel Pro one-time unlock
+- Free tier records full audio and video calls up to 5 minutes per call; CallReel Pro unlocks unlimited duration across devices
+- Refreshed CallReel Studio Indigo & Coral visual theme and Pro upgrade experience
+- Replaced QUERY_ALL_PACKAGES with targeted package queries and removed READ_CALL_LOG for Google Play compliance

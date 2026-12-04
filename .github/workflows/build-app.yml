@@ -1,25 +1,20 @@
 # Build App Workflow
-# This workflow compiles the Android application and optionally creates GitHub releases.
-# 
+# Compiles the Android application, runs unit tests, builds signed Release APK + Play Store AAB,
+# and optionally creates a draft GitHub release with provenance attestation.
+#
 # Triggers:
-#   - Manual dispatch only (workflow_dispatch) with version and release type inputs
+#   - Manual dispatch (workflow_dispatch) with release type: Release, Pre-Release, or Debug Asset
+#   - Pushing a version tag matching v* (e.g., v1.1.0) -> builds Release APK + AAB and creates a draft release
 #
-# Jobs:
-#   1. build: Compiles the APK (release or debug based on type) and uploads it as an artifact
-#   2. release: Creates a GitHub release with the APK (only for Release/Pre-Release types)
-#
-# Security:
-#   - Build provenance attestation for supply chain security
-#   - Draft releases require manual approval before publishing
-#   - Gradle wrapper validation prevents supply chain attacks
-#
-# Signing Setup (for release builds):
-#   1. Generate a keystore: keytool -genkey -v -keystore release.keystore -alias release -keyalg RSA -keysize 2048 -validity 10000
-#   2. Base64 encode it: base64 -i release.keystore | pbcopy
+# Signing Setup (repository secrets):
+#   1. Generate a keystore:
+#        keytool -genkeypair -v -keystore callreel-release.jks -alias callreel \
+#          -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=CallReel"
+#   2. Base64 encode it: base64 -w0 callreel-release.jks
 #   3. Add these repository secrets:
-#      - SIGNING_KEYSTORE: Base64 encoded keystore file
+#      - SIGNING_KEYSTORE: Base64-encoded JKS keystore
 #      - SIGNING_KEYSTORE_PASSWORD: Keystore password
-#      - SIGNING_KEY_ALIAS: Key alias (e.g., "release")
+#      - SIGNING_KEY_ALIAS: Key alias (e.g., "callreel")
 #      - SIGNING_KEY_PASSWORD: Key password
 
 name: Build App
@@ -31,10 +26,14 @@ on:
         description: 'Release Type'
         required: true
         type: choice
+        default: 'Release'
         options:
           - Release
           - Pre-Release
           - Debug Asset
+  push:
+    tags:
+      - 'v*'
 
 # Ensure only one workflow runs at a time for the same ref
 concurrency:
@@ -42,188 +41,177 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Job 1: Compile the Android application
+  # Job 1: Test & compile signed APK (and AAB for Play Store on release builds)
   build:
-    name: Build APK
+    name: Test & Build APK / AAB
     runs-on: ubuntu-latest
-    
-    # Minimal permissions for build job - only needs to read code
+
     permissions:
       contents: read
-    
-    # Output the build type for the release job
+
     outputs:
       FINAL_APK_NAME: ${{ steps.set-output.outputs.FINAL_APK_NAME }}
+      FINAL_AAB_NAME: ${{ steps.set-output.outputs.FINAL_AAB_NAME }}
       BUILD_TYPE: ${{ steps.set-output.outputs.BUILD_TYPE }}
+      RELEASE_TYPE: ${{ steps.set-output.outputs.RELEASE_TYPE }}
       VERSION: ${{ steps.get-version.outputs.VERSION }}
-    
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
-      
-      # Set up Java 17 (recommended Android Gradle Plugin & Supported By F-Droid)
+
       - name: Setup Java 17
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad #v6.1.0
         with:
           distribution: 'temurin'
           java-version: '17'
-      
-      # Set up Gradle with caching for faster builds
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 #v6.4.0
         with:
-          validate-wrappers: true # Verify Gradle wrapper integrity to prevent supply chain attacks from bad-actor wrapper file in the git repo
-          cache-provider: basic # DO NOT REMOVE, gradle V6 made controversial OPT-IN BY DEFAULT NEW TERMS FOR THEIR NEW PROPRIETARY "ADVANCED CACHING". basic is previous MIT FOSS caching variant with no terms.
-          gradle-version: '9.8.2' # Replicate the same version as gradle-wrapper.properties used by Android Studio
-          # In the weird case where we could run this CI on a PRs from forks, cache is read-only to prevents cache poisoning.
+          validate-wrappers: true
+          cache-provider: basic
+          gradle-version: '9.8.2'
           cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
 
       - name: Generate Missing Gradle Wrapper Scripts
         env:
-          SKIP_SIGNING: true # Prevent build.gradle.kts from throwing error due to missing signing info
+          SKIP_SIGNING: true
         run: gradle wrapper --no-daemon
+
+      - name: Run Unit Tests
+        env:
+          SKIP_SIGNING: true
+        run: ./gradlew testDebugUnitTest --stacktrace --no-daemon
 
       - name: Extract Version via Gradle Task
         id: get-version
         env:
           SKIP_SIGNING: true
         run: |
-          # Run the task to generate the file
           ./gradlew writeVersionForCi --no-daemon
-          # Read the exact string from the generated file
           VERSION=$(cat app/build/outputs/version.txt)
-          # Export it to GitHub Actions outputs
           echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
           echo "Extracted version: $VERSION"
-      
-      # Determine build type and set outputs of the build job
+
       - name: Set Build Configuration
         id: set-output
         run: |
-          if [ "${{ inputs.release_type }}" = "Debug Asset" ]; then
+          RELEASE_TYPE="${{ inputs.release_type || 'Release' }}"
+          echo "RELEASE_TYPE=$RELEASE_TYPE" >> $GITHUB_OUTPUT
+          if [ "$RELEASE_TYPE" = "Debug Asset" ]; then
             echo "BUILD_TYPE=debug" >> $GITHUB_OUTPUT
             echo "FINAL_APK_NAME=CallReel-${{ steps.get-version.outputs.VERSION }}-debug.apk" >> $GITHUB_OUTPUT
+            echo "FINAL_AAB_NAME=" >> $GITHUB_OUTPUT
           else
             echo "BUILD_TYPE=release" >> $GITHUB_OUTPUT
             echo "FINAL_APK_NAME=CallReel-${{ steps.get-version.outputs.VERSION }}.apk" >> $GITHUB_OUTPUT
+            echo "FINAL_AAB_NAME=CallReel-${{ steps.get-version.outputs.VERSION }}.aab" >> $GITHUB_OUTPUT
           fi
-      
-      # Set up signing for release builds
-      # Signing keystore is stored as a base64-encoded secret
-      - name: Decode Keystore
+
+      - name: Decode Signing Keystore
+        if: ${{ steps.set-output.outputs.BUILD_TYPE == 'release' }}
         run: |
-          # Decode the keystore from base64 secret
+          if [ -z "${{ secrets.SIGNING_KEYSTORE }}" ]; then
+            echo "::error::SIGNING_KEYSTORE secret is empty. Configure repository secrets before running a release build."
+            exit 1
+          fi
           echo "${{ secrets.SIGNING_KEYSTORE }}" | base64 -d > app/release-keystore.jks
-        
-      # Build Debug APK (for Debug Asset type)
+
       - name: Build Debug APK
         if: ${{ steps.set-output.outputs.BUILD_TYPE == 'debug' }}
         env:
-          KEYSTORE_FILE: release-keystore.jks
-          KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+          SKIP_SIGNING: true
         run: ./gradlew assembleDebug --stacktrace --no-daemon
 
-      # Build Release APK (for Release/Pre-Release types)
-      # Uses signing configuration from secrets
-      - name: Build Release APK
+      - name: Build Signed Release APK & Play Store AAB
         if: ${{ steps.set-output.outputs.BUILD_TYPE == 'release' }}
         env:
           KEYSTORE_FILE: release-keystore.jks
           KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --stacktrace --no-daemon
+        run: ./gradlew assembleRelease bundleRelease --stacktrace --no-daemon
 
-      # Rename and move APK with version for clarity
-      - name: Prepare APK Artifact
+      - name: Prepare Release Artifacts & Checksums
         run: |
-          echo ----listing APK output directory for debugging...
-          tree app/build/outputs/apk/
-          echo ----moving files...
+          mkdir -p release-outputs
           if [ "${{ steps.set-output.outputs.BUILD_TYPE }}" = "debug" ]; then
-            mv app/build/outputs/apk/debug/app-debug.apk \
-               app/build/outputs/apk/CallReel-${{ steps.get-version.outputs.VERSION }}-debug.apk
+            cp app/build/outputs/apk/debug/app-debug.apk \
+               "release-outputs/${{ steps.set-output.outputs.FINAL_APK_NAME }}"
           else
-            mv app/build/outputs/apk/release/app-release.apk \
-               app/build/outputs/apk/CallReel-${{ steps.get-version.outputs.VERSION }}.apk
+            cp app/build/outputs/apk/release/app-release.apk \
+               "release-outputs/${{ steps.set-output.outputs.FINAL_APK_NAME }}"
+            cp app/build/outputs/bundle/release/app-release.aab \
+               "release-outputs/${{ steps.set-output.outputs.FINAL_AAB_NAME }}"
           fi
-      
-      # Clean up signing keystore (security best practice)
+          (cd release-outputs && sha256sum CallReel-* > SHA256SUMS.txt)
+          ls -lh release-outputs/
+          cat release-outputs/SHA256SUMS.txt
+
       - name: Cleanup Signing Files
-        if: ${{ always()}}
+        if: ${{ always() }}
         run: rm -f app/release-keystore.jks
-      
-      # Upload the APK as a build artifact for the release job
-      - name: Upload APK Artifact
+
+      - name: Upload Build Artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
         with:
-          name: apk-${{ steps.set-output.outputs.BUILD_TYPE }}
-          path: app/build/outputs/apk/CallReel-*.apk # Pattern, all apk file that start with the app name
+          name: callreel-${{ steps.set-output.outputs.BUILD_TYPE }}-${{ steps.get-version.outputs.VERSION }}
+          path: release-outputs/*
           retention-days: 30
           if-no-files-found: error
 
-  # Job 2: Create GitHub Release
+  # Job 2: Create Draft GitHub Release with APK, AAB & Attestation
   release:
-    name: Create Release
+    name: Create Draft Release
     runs-on: ubuntu-latest
     needs: build
-    
-    # Only run for Release or Pre-Release types, not Debug Asset
-    if: ${{ inputs.release_type != 'Debug Asset' && success() }}
-    
-    # Permissions needed for release creation and attestation
+
+    if: ${{ needs.build.outputs.RELEASE_TYPE != 'Debug Asset' && success() }}
+
     permissions:
-      contents: write          # Required to create releases and upload assets
-      id-token: write          # Required for provenance attestation
-      attestations: write      # Required for build provenance attestation
-    
+      contents: write
+      id-token: write
+      attestations: write
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
-      
-      # Download the APK artifact from the build job
-      - name: Download APK Artifact
+
+      - name: Download Build Artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
         with:
-          name: apk-${{ needs.build.outputs.BUILD_TYPE }}
+          name: callreel-${{ needs.build.outputs.BUILD_TYPE }}-${{ needs.build.outputs.VERSION }}
           path: ./release-assets
-      
-      # Generate build provenance attestation for supply chain security
-      # This creates a signed attestation that proves where and how the artifact was built
-      # See: https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds
+
       - name: Generate Build Provenance Attestation
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 #v4.2.2
         with:
-          subject-path: ./release-assets/${{ needs.build.outputs.FINAL_APK_NAME }}
-      
-      # Create a draft GitHub release using the GitHub CLI
-      # Draft releases allow for review before publishing
+          subject-path: |
+            ./release-assets/${{ needs.build.outputs.FINAL_APK_NAME }}
+            ./release-assets/${{ needs.build.outputs.FINAL_AAB_NAME }}
+
       - name: Create Draft Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_VERSION: ${{ needs.build.outputs.VERSION }}
           FINAL_APK_NAME: ${{ needs.build.outputs.FINAL_APK_NAME }}
+          FINAL_AAB_NAME: ${{ needs.build.outputs.FINAL_AAB_NAME }}
+          RELEASE_TYPE: ${{ needs.build.outputs.RELEASE_TYPE }}
         run: |
-          # Determine if this is a pre-release
           PRERELEASE_FLAG=""
-          if [ "${{ inputs.release_type }}" = "Pre-Release" ]; then
+          if [ "$RELEASE_TYPE" = "Pre-Release" ]; then
             PRERELEASE_FLAG="--prerelease"
           fi
-          
-          # Create the draft release with the APK attached
-          # --draft: Release is not published until manually approved
-          # --target: The tag is only created when the draft is published. Pin it to the commit this
-          #           workflow built, so a later push to the branch cannot move the release to other code.
-          # --generate-notes: Auto-generate release notes from commits
+
           gh release create "v${RELEASE_VERSION}" \
             --draft \
             --target "${GITHUB_SHA}" \
-            --title "v${RELEASE_VERSION}" \
+            --title "CallReel v${RELEASE_VERSION}" \
             --generate-notes \
             $PRERELEASE_FLAG \
-            ./release-assets/${FINAL_APK_NAME}
-          
-          echo "Draft release v${FINAL_APK_NAME} created successfully!"
-          echo "Please review and publish the release manually."
+            "./release-assets/${FINAL_APK_NAME}" \
+            "./release-assets/${FINAL_AAB_NAME}" \
+            "./release-assets/SHA256SUMS.txt"
+
+          echo "Draft release v${RELEASE_VERSION} created with APK + Play Store AAB!"

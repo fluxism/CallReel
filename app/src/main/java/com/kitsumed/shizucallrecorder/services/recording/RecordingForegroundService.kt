@@ -19,6 +19,9 @@ import androidx.core.content.IntentCompat
 import androidx.documentfile.provider.DocumentFile
 import com.kitsumed.shizucallrecorder.IShellService
 import com.kitsumed.shizucallrecorder.R
+import com.kitsumed.shizucallrecorder.billing.BillingManager
+import com.kitsumed.shizucallrecorder.billing.FreeLimitCountdownController
+import com.kitsumed.shizucallrecorder.billing.ProEntitlement
 import com.kitsumed.shizucallrecorder.data.AppPreferences
 import com.kitsumed.shizucallrecorder.data.call.EnrichedCallData
 import com.kitsumed.shizucallrecorder.data.recording.RecordingFailure
@@ -112,6 +115,9 @@ class RecordingForegroundService : Service() {
 
     /** In-flight asynchronous start of the isolated video recording, if any. */
     private var videoStartJob: Job? = null
+
+    /** Enforces the 5-minute per-call limit on the free tier; null when CallReel Pro is unlocked. */
+    private var freeLimitController: FreeLimitCountdownController? = null
 
     /** IPC stub to the privileged ShellService running in the shell process. */
     private var shellService: IShellService? = null
@@ -272,6 +278,7 @@ class RecordingForegroundService : Service() {
                 _serviceState.update { currentState ->
                     if (currentState is RecordingServiceState.Active) {
                         currentState.session.pause() // Pause the recording session
+                        freeLimitController?.pause()
                         currentState.copy(isPaused = true) // Update the service state to reflect the paused state
                     } else {
                         currentState
@@ -283,6 +290,7 @@ class RecordingForegroundService : Service() {
                 _serviceState.update { currentState ->
                     if (currentState is RecordingServiceState.Active) {
                         currentState.session.resume()
+                        freeLimitController?.resume()
                         currentState.copy(isPaused = false)
                     } else {
                         currentState
@@ -402,6 +410,28 @@ class RecordingForegroundService : Service() {
         }
 
         AppLogger.i("The recording session has been started successfully. Service state updated to Active.")
+
+        // Enforce the 5-minute active recording limit for free-tier users.
+        freeLimitController?.stop()
+        freeLimitController = if (!BillingManager.getInstance(applicationContext).isProUnlocked()) {
+            AppLogger.i("Free tier active: enforcing ${ProEntitlement.FREE_RECORDING_LIMIT_MINUTES}-minute recording limit for this call.")
+            FreeLimitCountdownController(
+                scope = serviceScope,
+                onWarning = { remainingSeconds ->
+                    AppLogger.i("Free recording limit warning: ${remainingSeconds}s remaining.")
+                    notificationHelper.showToast(
+                        getString(R.string.pro_free_limit_warning_toast, remainingSeconds)
+                    )
+                },
+                onLimitReached = {
+                    AppLogger.i("Free recording limit (${ProEntitlement.FREE_RECORDING_LIMIT_MINUTES}m) reached. Saving recording and stopping session.")
+                    notificationHelper.showFreeLimitReachedNotification()
+                    stopRecordingSessionAndService()
+                }
+            ).also { it.start() }
+        } else {
+            null
+        }
 
         // FORK: now that audio is recording, video can follow.
         if (VideoRecordingSupport.isEnabled(appPreferences)) {
@@ -545,6 +575,9 @@ class RecordingForegroundService : Service() {
      * Stops the current recording session (if any) and stops the foreground service.
      */
     private fun stopRecordingSessionAndService() {
+        freeLimitController?.stop()
+        freeLimitController = null
+
         // FORK: the call is over for this service, so forget everything about its video.
         videoStartJob?.cancel()
         videoStartJob = null

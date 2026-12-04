@@ -79,7 +79,7 @@ class AppPreferences(context: Context) {
 
         // --- UI & Appearance ---
         val THEME_MODE = ThemeMode.SYSTEM
-        const val DYNAMIC_COLOR = true
+        const val DYNAMIC_COLOR = false
         const val SHOW_TOASTS = true
         const val SHOW_RECORDING_OVERLAY = false
         const val OVERLAY_Y_POSITION = -1
@@ -88,6 +88,10 @@ class AppPreferences(context: Context) {
         const val SHIZUKU_START_ON_RECORD = false
         const val SHIZUKU_KEEP_ALIVE = false
         const val SHIZUKU_AUTH_KEY = ""
+        // --- Pro & Billing ---
+        const val IS_PRO_UNLOCKED = false
+        val PRO_CACHED_PRICE: String? = null
+        const val DEBUG_FORCE_PRO = false
     }
 
     /**
@@ -133,7 +137,10 @@ class AppPreferences(context: Context) {
         SHIZUKU_AUTH_KEY("shizuku_auth_key"),
         CALL_DETECTION_MODE("call_detection_mode"),
         RECORD_THIRD_PARTY_CALLS("record_third_party_calls"),
-        VIDEO_RECORDING_ENABLED("video_recording_enabled"); // FORK: video call recording
+        VIDEO_RECORDING_ENABLED("video_recording_enabled"), // FORK: video call recording
+        IS_PRO_UNLOCKED("is_pro_unlocked"),
+        PRO_CACHED_PRICE("pro_cached_price"),
+        DEBUG_FORCE_PRO("debug_force_pro");
     }
 
     // -------- Nested enums
@@ -477,4 +484,24 @@ class AppPreferences(context: Context) {
 
     /** Sets the Shizuku auth key. */
     fun setShizukuAuthKey(key: String) = setString(Key.SHIZUKU_AUTH_KEY, key)
+
+    // -------- Pro & Billing --------
+
+    /** Cached Play Billing Pro entitlement (re-verified with Google Play whenever available). */
+    fun isProUnlocked() = getBoolean(Key.IS_PRO_UNLOCKED, DefaultsValue.IS_PRO_UNLOCKED)
+
+    /** Persists the Play Billing Pro entitlement state locally for offline reliability. */
+    fun setProUnlocked(unlocked: Boolean) = setBoolean(Key.IS_PRO_UNLOCKED, unlocked)
+
+    /** Cached localized price string returned by Google Play (e.g., "$9.99"). */
+    fun getProCachedPrice(): String? = getString(Key.PRO_CACHED_PRICE, DefaultsValue.PRO_CACHED_PRICE)
+
+    /** Persists the localized price string returned by Google Play. */
+    fun setProCachedPrice(price: String?) = setString(Key.PRO_CACHED_PRICE, price)
+
+    /** Debug-only override to simulate Pro unlocked during local QA. */
+    fun isDebugForceProEnabled() = getBoolean(Key.DEBUG_FORCE_PRO, DefaultsValue.DEBUG_FORCE_PRO)
+
+    /** Debug-only override setter. */
+    fun setDebugForceProEnabled(enabled: Boolean) = setBoolean(Key.DEBUG_FORCE_PRO, enabled)
 }

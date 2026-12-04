@@ -1,6 +1,6 @@
 /*
- * ShizuCallRecorder: FOSS Call recording powered through ADB/Shizuku!
- *  Copyright (C) 2026-present kitsumed (Med)
+ * CallReel: Call and video call recording powered through ADB/Shizuku.
+ *  Copyright (C) 2026-present kitsumed (Med), fluxism
  *  This software is licensed under the GNU General Public License v3 or later, with additional terms as permitted under Section 7.
  *  The full license text is available in the LICENSE file at the root of this project.
  *  This software is distributed WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
@@ -23,47 +23,55 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Green80,
-    onPrimary = DeepDarkGreen, // Dark text on light-green buttons
-    primaryContainer = GreenContainerDark,
-    onPrimaryContainer = GreenContainerLight,
+    primary = CallReelIndigo80,
+    onPrimary = DeepIndigoText,
+    primaryContainer = IndigoContainerDark,
+    onPrimaryContainer = IndigoContainerLight,
 
-    secondary = GreenGrey80,
-    onSecondary = DarkGreyGreen,
+    secondary = CallReelSlate80,
+    onSecondary = DarkSlateText,
 
-    tertiary = AccentGreen80,
-    onTertiary = AccentGreenDark,
+    tertiary = CallReelCoral80,
+    onTertiary = CallReelCoralDarkText,
 
+    background = DarkBackground,
+    onBackground = OffWhiteText,
     surface = DarkSurface,
     onSurface = OffWhiteText,
-    outline = GreyGreenOutline
+    surfaceContainer = DarkSurfaceContainer,
+    outline = SlateOutlineDark
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Green40,
-    onPrimary = White, // White text on dark-green buttons
-    primaryContainer = GreenContainerLight,
-    onPrimaryContainer = VeryDarkForest,
+    primary = CallReelIndigo40,
+    onPrimary = White,
+    primaryContainer = IndigoContainerLight,
+    onPrimaryContainer = VeryDarkIndigo,
 
-    secondary = GreenGrey40,
+    secondary = CallReelSlate40,
     onSecondary = White,
 
+    tertiary = CallReelCoral40,
+    onTertiary = White,
+
+    background = LightBackground,
+    onBackground = NearBlackText,
     surface = LightSurface,
     onSurface = NearBlackText,
-    outline = GreyGreenOutline
+    surfaceContainer = LightSurfaceContainer,
+    outline = SlateOutlineLight
 )
 
 @Composable
 fun ShizuCallRecorderTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    // Dynamic color is optional on Android 12+; defaults to CallReel's studio indigo palette.
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
     val view = LocalView.current
 
-    // Dynamic color scheme
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -72,7 +80,6 @@ fun ShizuCallRecorderTheme(
         else -> LightColorScheme
     }
 
-    // System Bar icon theme sync
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window

@@ -4,7 +4,10 @@
 
 # CallReel
 
-**Record phone calls, and the video of video calls, on a non-rooted Android phone.** Free and open source, powered by [Shizuku](https://github.com/thedjchi/Shizuku).
+**Record phone calls, and the video of video calls, on a non-rooted Android phone.** Open source, powered by [Shizuku](https://github.com/thedjchi/Shizuku). Website: [callreel.app](https://callreel.app)
+
+- **Free tier:** Full audio and video call recording up to **5 minutes per call** (saves cleanly at the 5-minute mark).
+- **CallReel Pro:** One-time **$9.99** Google Play unlock for unlimited recording duration across devices tied to your Google Account — no subscriptions, no ads, 100% on-device.
 
 > [!IMPORTANT]
 > **CallReel is a FORK.** This software is a fork of ShizuCallRecorder, available at https://github.com/kitsumed/ShizuCallRecorder.
