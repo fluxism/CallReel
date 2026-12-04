@@ -75,7 +75,10 @@ class AppPreferences(context: Context) {
         val AUDIO_BITRATE = RecordingCodec.OPUS.defaultBitRate
 
         // --- File Naming ---
-        const val FILE_NAME_TEMPLATE = "{date}_{direction}_{phone_number}"
+        const val FILE_NAME_TEMPLATE = "{name}_{phone_number}_{date:year}{date:month}{date:day}_{date:hours}{date:minutes}_{direction}"
+
+        // --- Onboarding Hints ---
+        const val SETTINGS_HINT_SEEN = false
 
         // --- UI & Appearance ---
         val THEME_MODE = ThemeMode.SYSTEM
@@ -147,7 +150,8 @@ class AppPreferences(context: Context) {
         DEBUG_FORCE_PRO("debug_force_pro"),
         GOOGLE_DRIVE_AUTO_UPLOAD("google_drive_auto_upload"),
         GOOGLE_DRIVE_FOLDER_ID("google_drive_folder_id"),
-        GOOGLE_DRIVE_UPLOADED_URIS("google_drive_uploaded_uris");
+        GOOGLE_DRIVE_UPLOADED_URIS("google_drive_uploaded_uris"),
+        SETTINGS_HINT_SEEN("settings_hint_seen");
     }
 
     // -------- Nested enums
@@ -534,4 +538,12 @@ class AppPreferences(context: Context) {
         val updated = (getDriveUploadedUris() + uriString).toList().takeLast(500).toSet()
         setStringSet(Key.GOOGLE_DRIVE_UPLOADED_URIS, updated)
     }
+
+    // -------- Onboarding Hints --------
+
+    /** True once the user has seen/dismissed the first-use "Enable recordings" gear tooltip. */
+    fun hasSeenSettingsHint() = getBoolean(Key.SETTINGS_HINT_SEEN, DefaultsValue.SETTINGS_HINT_SEEN)
+
+    /** Marks the first-use "Enable recordings" gear tooltip as seen. */
+    fun setSettingsHintSeen(seen: Boolean) = setBoolean(Key.SETTINGS_HINT_SEEN, seen)
 }

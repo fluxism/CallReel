@@ -1,0 +1,2 @@
+- Updated default recording filename format to {name}_{phone_number}_{date:year}{date:month}{date:day}_{date:hours}{date:minutes}_{direction}
+- Added a first-use flashing "Enable recordings" bubble pointing at the Settings gear icon

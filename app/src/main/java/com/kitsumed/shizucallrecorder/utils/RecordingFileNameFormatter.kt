@@ -45,6 +45,7 @@ object RecordingFileNameFormatter {
         DATE_SECONDS("{date:seconds}", R.string.placeholder_date_seconds_desc, setOf(CallDetectionMode.PhoneState, CallDetectionMode.InCallService)),
         DIRECTION("{direction}", R.string.placeholder_direction_desc, setOf(CallDetectionMode.PhoneState, CallDetectionMode.InCallService)),
         PHONE_NUMBER("{phone_number}", R.string.placeholder_phone_number_desc, setOf(CallDetectionMode.PhoneState, CallDetectionMode.InCallService)),
+        NAME("{name}", R.string.placeholder_caller_name_desc, setOf(CallDetectionMode.PhoneState, CallDetectionMode.InCallService)),
         CALLER_NAME("{caller_name}", R.string.placeholder_caller_name_desc, setOf(CallDetectionMode.PhoneState, CallDetectionMode.InCallService)),
         CROSS_COUNTRY("{cross_country}", R.string.placeholder_cross_country_desc,setOf(CallDetectionMode.PhoneState, CallDetectionMode.InCallService)),
         PACKAGE_NAME("{package_name}", R.string.placeholder_package_name_desc, setOf(CallDetectionMode.InCallService))
@@ -96,7 +97,7 @@ object RecordingFileNameFormatter {
             sanitizeFileNamePart(getAppName(context, metadata.packageName))
         }
 
-        val baseName = template
+        val rawName = template
             .replace(FileNamePlaceholder.DATE_YEAR.tag, dateYearStr)
             .replace(FileNamePlaceholder.DATE_MONTH.tag, dateMonthStr)
             .replace(FileNamePlaceholder.DATE_DAY.tag, dateDayStr)
@@ -106,9 +107,18 @@ object RecordingFileNameFormatter {
             .replace(FileNamePlaceholder.DATE.tag, dateStr)
             .replace(FileNamePlaceholder.DIRECTION.tag, directionStr)
             .replace(FileNamePlaceholder.PHONE_NUMBER.tag, phoneStr)
+            .replace(FileNamePlaceholder.NAME.tag, callerNameStr)
             .replace(FileNamePlaceholder.CALLER_NAME.tag, callerNameStr)
             .replace(FileNamePlaceholder.CROSS_COUNTRY.tag, crossCountryStr)
             .replace(FileNamePlaceholder.PACKAGE_NAME.tag, packageName)
+
+        // Collapse empty placeholder separators (e.g. when {name} is blank for unknown callers) per path segment.
+        val baseName = rawName
+            .split(SafHelper.PATH_SEPARATOR)
+            .joinToString(SafHelper.PATH_SEPARATOR.toString()) { segment ->
+                segment.replace(Regex("_+"), "_").trim('_')
+            }
+            .ifBlank { "${dateStr}_${directionStr}" }
 
         AppLogger.v( "Formatted base filename: '$baseName' with template '$template'")
         return "$baseName${codec.containerExtension}"

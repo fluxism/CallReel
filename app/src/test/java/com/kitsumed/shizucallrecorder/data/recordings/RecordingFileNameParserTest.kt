@@ -33,6 +33,17 @@ class RecordingFileNameParserTest {
     }
 
     @Test
+    fun parsesNewDefaultTemplateWithNamePhoneDateAndDirection() {
+        val fileName = "John Doe_+1234567890_20261204_1427_in.opus"
+        assertEquals(CallDirection.INCOMING, RecordingFileNameParser.parseDirection(fileName))
+        assertEquals("John Doe +1234567890", RecordingFileNameParser.parseDisplayTitle(fileName))
+
+        val unknownCaller = "+1234567890_20261204_1427_out.opus"
+        assertEquals(CallDirection.OUTGOING, RecordingFileNameParser.parseDirection(unknownCaller))
+        assertEquals("+1234567890", RecordingFileNameParser.parseDisplayTitle(unknownCaller))
+    }
+
+    @Test
     fun handlesCustomTemplateGracefully() {
         val fileName = "Project Sync.opus"
         assertNull(RecordingFileNameParser.parseDirection(fileName))

@@ -20,6 +20,15 @@ import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -38,6 +47,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -87,11 +97,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -105,6 +117,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.kitsumed.shizucallrecorder.R
 import com.kitsumed.shizucallrecorder.billing.BillingManager
 import com.kitsumed.shizucallrecorder.billing.ProEntitlement
+import com.kitsumed.shizucallrecorder.data.AppPreferences
 import com.kitsumed.shizucallrecorder.data.recordings.RecordingFileNameParser
 import com.kitsumed.shizucallrecorder.data.recordings.RecordingItem
 import com.kitsumed.shizucallrecorder.playback.PlaybackState
@@ -130,6 +143,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val preferences = remember(context) { AppPreferences(context) }
     val billingManager = remember(context) { BillingManager.getInstance(context) }
     val proState by billingManager.proState.collectAsState()
 
@@ -144,6 +158,7 @@ fun HomeScreen(
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
 
     var selectedTab by remember { mutableStateOf(HomeTab.AUDIO) }
+    var showSettingsHint by remember { mutableStateOf(!preferences.hasSeenSettingsHint()) }
     var showProUpgradeDialog by remember { mutableStateOf(false) }
     var showSearchBar by remember { mutableStateOf(false) }
     var playingVideoItem by remember { mutableStateOf<RecordingItem?>(null) }
@@ -221,12 +236,15 @@ fun HomeScreen(
             }
         }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .padding(bottom = innerPadding.calculateBottomPadding())
         ) {
+            Column(
+                modifier = Modifier.fillMaxSize()
+            ) {
             // Top bar matching mockup: CR CallReel + Pro pill + Search + Settings gear
             Row(
                 modifier = Modifier
@@ -293,7 +311,13 @@ fun HomeScreen(
                             )
                         }
                     }
-                    IconButton(onClick = onOpenSettings) {
+                    IconButton(onClick = {
+                        if (showSettingsHint) {
+                            preferences.setSettingsHintSeen(true)
+                            showSettingsHint = false
+                        }
+                        onOpenSettings()
+                    }) {
                         Icon(
                             imageVector = Icons.Outlined.Settings,
                             contentDescription = stringResource(R.string.general_settings),
@@ -448,6 +472,25 @@ fun HomeScreen(
                         item { Spacer(modifier = Modifier.height(16.dp)) }
                     }
                 }
+            }
+            }
+
+            // First-use flashing bubble in the top-right corner pointing at the Settings gear icon.
+            AnimatedVisibility(
+                visible = showSettingsHint,
+                enter = fadeIn(tween(250)),
+                exit = fadeOut(tween(200)),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 60.dp, end = 16.dp)
+            ) {
+                EnableRecordingsGearBubble(
+                    onClick = {
+                        preferences.setSettingsHintSeen(true)
+                        showSettingsHint = false
+                        onOpenSettings()
+                    }
+                )
             }
         }
     }
@@ -1279,6 +1322,76 @@ private fun EmptyMediaState(
             TextButton(onClick = onOpenSettings) {
                 Text(stringResource(R.string.general_settings), fontWeight = FontWeight.SemiBold)
             }
+        }
+    }
+}
+
+/**
+ * Flashing first-use speech bubble tucked beneath the top-right Settings gear icon
+ * prompting new users to enable automatic recordings.
+ */
+@Composable
+private fun EnableRecordingsGearBubble(
+    onClick: () -> Unit
+) {
+    val transition = rememberInfiniteTransition(label = "enableRecordingsHint")
+    val flashAlpha by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.42f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 680, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "hintFlashAlpha"
+    )
+    val bobOffsetY by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 4f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 680, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "hintBobY"
+    )
+
+    val bubbleColor = MaterialTheme.colorScheme.primary
+    val contentColor = MaterialTheme.colorScheme.onPrimary
+
+    Column(
+        horizontalAlignment = Alignment.End,
+        modifier = Modifier
+            .offset(y = bobOffsetY.dp)
+            .alpha(flashAlpha)
+            .clickable(onClick = onClick)
+    ) {
+        // Upward caret pointing straight at the top-right Settings gear icon.
+        Canvas(
+            modifier = Modifier
+                .padding(end = 20.dp)
+                .width(16.dp)
+                .height(9.dp)
+        ) {
+            val pointer = Path().apply {
+                moveTo(size.width / 2f, 0f)
+                lineTo(size.width, size.height)
+                lineTo(0f, size.height)
+                close()
+            }
+            drawPath(path = pointer, color = bubbleColor)
+        }
+
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = bubbleColor,
+            shadowElevation = 8.dp
+        ) {
+            Text(
+                text = stringResource(R.string.home_enable_recordings_hint),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = contentColor,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
+            )
         }
     }
 }
