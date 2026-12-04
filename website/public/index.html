@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CallReel — Call &amp; Video Call Recorder for Android (No Root)</title>
-  <meta name="description" content="Record both sides of phone calls and full video calls on Android without root. Powered by Shizuku, 100% private on-device storage, free up to 5 minutes per call or unlock unlimited forever for $9.99.">
-  <meta name="theme-color" content="#16163d">
+  <title>CallReel — Record phone calls &amp; video calls cleanly on Android</title>
+  <meta name="description" content="CallReel is a modern Android app that captures calls, video calls, and in-app audio with high-quality, reliable recording — no root, no complicated setup. Free up to 5 min/call or $9.99 one-time unlock.">
+  <meta name="theme-color" content="#f6f5fc">
   <link rel="canonical" href="https://callreel.app/">
   <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
   <link rel="apple-touch-icon" href="/assets/icon-512.png">
@@ -13,144 +13,234 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="CallReel">
   <meta property="og:url" content="https://callreel.app/">
-  <meta property="og:title" content="CallReel — Call &amp; Video Call Recorder for Android">
-  <meta property="og:description" content="Record both sides of phone calls and full video calls on Android without root. Try free up to 5 min/call, unlock unlimited forever with a one-time $9.99 upgrade.">
+  <meta property="og:title" content="CallReel — The Android Call Recorder">
+  <meta property="og:description" content="Record phone calls &amp; video calls cleanly on Android — no root required. Powered by Shizuku. Try free, pay once ($9.99) to unlock forever.">
   <meta property="og:image" content="https://callreel.app/assets/og-image.png">
   <meta property="og:image:width" content="1024">
   <meta property="og:image:height" content="500">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="CallReel — Call &amp; Video Call Recorder for Android">
-  <meta name="twitter:description" content="No root. No subscriptions. No cloud uploads. Record calls and video calls cleanly on Android.">
+  <meta name="twitter:title" content="CallReel — The Android Call Recorder">
+  <meta name="twitter:description" content="Record phone calls &amp; video calls cleanly on Android. No root. No subscriptions.">
   <meta name="twitter:image" content="https://callreel.app/assets/og-image.png">
 
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=3">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
+  <!-- Top Navigation -->
   <header class="site-header">
     <div class="container nav-bar">
       <a class="brand" href="/">
-        <img src="/assets/icon.svg" alt="" width="34" height="34">
+        <svg class="brand-mark" viewBox="0 0 42 28" fill="none" aria-hidden="true">
+          <path d="M18.5 15.5V23.5H10.5C6.2 23.5 3.5 20.8 3.5 16.8V11.2C3.5 7.2 6.2 4.5 10.5 4.5H30.5C34.8 4.5 37.5 6.8 37.5 10C37.5 13.2 34.8 15.5 30.5 15.5H18.5Z" stroke="currentColor" stroke-width="3.4" stroke-linejoin="miter"/>
+          <path d="M21.2 15.5L28 22.6C28.6 23.2 29.3 23.5 30.1 23.5H37.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="butt" stroke-linejoin="round"/>
+        </svg>
         <span>CallReel</span>
       </a>
 
       <nav aria-label="Primary">
         <ul class="nav-links">
           <li><a href="#features">Features</a></li>
+          <li><a href="#how-it-works">How It Works</a></li>
           <li><a href="#pricing">Pricing</a></li>
-          <li><a href="#setup">Setup</a></li>
           <li><a href="#faq">FAQ</a></li>
-          <li><a href="/support/">Support</a></li>
-          <li><a class="btn btn-primary btn-sm" href="#download">Get CallReel</a></li>
         </ul>
       </nav>
+
+      <a class="nav-cta" href="https://play.google.com/store/apps/details?id=io.github.fluxism.callreel" rel="noopener">
+        <svg width="13" height="14" viewBox="0 0 16 18" fill="currentColor" aria-hidden="true"><path d="M1.2 1.1C.9 1.4.7 1.9.7 2.5v13c0 .6.2 1.1.5 1.4l8-7.9-8-7.9zm9.5 9.4l2.4 2.4-9.8 5.6 7.4-8zm3.4-1.9l-2.3-1.3L10 9l1.8 1.8 2.3-1.3c.6-.3.6-1.2 0-1.6v.7zM3.3 0l9.8 5.6-2.4 2.4-7.4-8z"/></svg>
+        Get on Google Play
+      </a>
     </div>
   </header>
 
   <main id="main">
     <!-- Hero -->
     <section class="hero">
+      <!-- Pearlescent Flowing Ribbon Artwork -->
+      <svg class="hero-wave-bg" viewBox="0 0 1100 620" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="silk1" x1="180" y1="480" x2="1050" y2="60" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#c9c1ee" stop-opacity="0.0"/>
+            <stop offset="28%" stop-color="#cbc3f0" stop-opacity="0.52"/>
+            <stop offset="56%" stop-color="#ffffff" stop-opacity="0.9"/>
+            <stop offset="82%" stop-color="#beb3ec" stop-opacity="0.58"/>
+            <stop offset="100%" stop-color="#e3dff8" stop-opacity="0.0"/>
+          </linearGradient>
+          <linearGradient id="silk2" x1="260" y1="540" x2="1080" y2="180" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ddd8f6" stop-opacity="0.0"/>
+            <stop offset="38%" stop-color="#b5a9e8" stop-opacity="0.48"/>
+            <stop offset="68%" stop-color="#f7f6ff" stop-opacity="0.88"/>
+            <stop offset="100%" stop-color="#cfc8f2" stop-opacity="0.0"/>
+          </linearGradient>
+          <filter id="softBlur" x="-10%" y="-10%" width="120%" height="120%">
+            <feGaussianBlur stdDeviation="8"/>
+          </filter>
+        </defs>
+        <path d="M120 510C290 420 430 160 660 155C850 150 940 70 1090 25L1100 220C950 285 830 330 650 345C460 360 320 510 140 570Z" fill="url(#silk1)" filter="url(#softBlur)"/>
+        <path d="M210 560C410 475 560 280 780 270C940 262 1010 190 1100 140L1100 335C980 390 865 445 695 450C510 455 375 555 240 600Z" fill="url(#silk2)" filter="url(#softBlur)"/>
+        <path d="M165 520C345 425 495 190 715 182C895 175 975 100 1095 55" stroke="#ffffff" stroke-opacity="0.72" stroke-width="3"/>
+        <path d="M250 555C455 460 595 295 815 280C955 270 1030 215 1100 175" stroke="#ffffff" stroke-opacity="0.62" stroke-width="2.5"/>
+      </svg>
+
       <div class="container hero-grid">
         <div>
-          <div class="eyebrow">
-            <span class="rec-dot" aria-hidden="true"></span>
-            <span>Android 11–17 · No Root · Powered by Shizuku</span>
+          <div class="hero-eyebrow">
+            <span class="eyebrow-rule" aria-hidden="true"></span>
+            <span>The Android Call Recorder</span>
           </div>
 
-          <h1>
-            Record phone calls &amp; <span class="hero-accent">video calls</span> cleanly on Android.
-          </h1>
+          <h1>Record phone calls &amp; video calls cleanly on Android.</h1>
 
           <p class="hero-lead">
-            Capture both sides of cellular, VoLTE, and WhatsApp calls—plus crisp H.264 video of video calls on Android 14+. Saved straight to your phone with zero cloud servers, zero ads, and no subscriptions.
+            CallReel is a modern Android app that captures calls, video calls, and in-app audio with high-quality, reliable recording — no root, no complicated setup.
           </p>
 
-          <div class="hero-actions" id="download">
-            <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=io.github.fluxism.callreel" rel="noopener">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.609 1.814L13.792 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .609-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.492-2.491zM5.864 2.658L16.8 8.99l-2.302 2.302-8.634-8.634z"/></svg>
-              Get it on Google Play
+          <div class="hero-actions">
+            <a class="btn-play-badge" href="https://play.google.com/store/apps/details?id=io.github.fluxism.callreel" rel="noopener">
+              <svg width="24" height="26" viewBox="0 0 24 26" fill="none" aria-hidden="true">
+                <path d="M1.2 1.2C.9 1.5.7 2 .7 2.7v20.6c0 .7.2 1.2.5 1.5l11.6-11.8L1.2 1.2z" fill="#32BBFF"/>
+                <path d="M16.7 16.9l-3.9-3.9L1.2 24.8c.4.4 1.1.5 1.9.1l13.6-8z" fill="#FF3A44"/>
+                <path d="M22.2 11.4l-5.5-3.2-3.9 4.8 3.9 3.9 5.5-3.2c1-.6 1-1.7 0-2.3z" fill="#FFBC00"/>
+                <path d="M1.2 1.2L12.8 13l3.9-4.8L3.1 1.1C2.3.7 1.6.8 1.2 1.2z" fill="#00E676"/>
+              </svg>
+              <span class="play-badge-text">
+                <span class="play-badge-sub">Get it on</span>
+                <span class="play-badge-main">Google Play</span>
+              </span>
             </a>
-            <a class="btn btn-secondary" href="https://github.com/fluxism/CallReel/releases/latest" rel="noopener">
-              GitHub Releases &amp; Source
+
+            <a class="btn-outline-light" href="#how-it-works">
+              <svg width="12" height="13" viewBox="0 0 12 14" fill="currentColor" aria-hidden="true"><path d="M1 1.5v11l10-5.5L1 1.5z"/></svg>
+              See How It Works
             </a>
           </div>
 
-          <ul class="trust-pills" aria-label="Key highlights">
-            <li><span class="trust-check" aria-hidden="true">✓</span> Free up to 5 min / call</li>
-            <li><span class="trust-check" aria-hidden="true">✓</span> $9.99 one-time Pro unlock</li>
-            <li><span class="trust-check" aria-hidden="true">✓</span> 100% offline &amp; open source</li>
+          <ul class="trust-row" aria-label="Highlights">
+            <li><span class="check-icon" aria-hidden="true">✓</span> Clean audio</li>
+            <li><span class="check-icon" aria-hidden="true">✓</span> Works with popular calling apps</li>
+            <li><span class="check-icon" aria-hidden="true">✓</span> No root required</li>
           </ul>
         </div>
 
-        <!-- Visual Studio Showcase -->
-        <div class="device-stage" aria-hidden="true">
-          <div class="phone-frame">
-            <div class="phone-screen">
-              <div class="phone-status">
-                <span>14:28 · VOLTE + VIDEO</span>
-                <span class="live-pill">
-                  <span class="rec-dot"></span>
-                  REC 12:41
-                </span>
-              </div>
-
-              <div class="call-card">
-                <div class="call-header">
-                  <div>
-                    <div class="caller-name">Alex Rivera</div>
-                    <div class="caller-meta">WhatsApp Video · Stereo Split</div>
-                  </div>
-                  <span class="badge-video">H.264 · 30fps</span>
+        <!-- Tilted Android Phone Mockup -->
+        <div class="phone-stage" aria-hidden="true">
+          <div class="phone-chassis">
+            <div class="phone-bezel">
+              <div class="phone-screen">
+                <div class="phone-statusbar">
+                  <span>10:24</span>
+                  <span class="phone-camera"></span>
+                  <span class="phone-status-icons">
+                    <svg width="12" height="10" viewBox="0 0 16 12" fill="currentColor"><path d="M8 9.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zm-3.5-2.1a5.4 5.4 0 0 1 7 0l-1.1 1.2a3.7 3.7 0 0 0-4.8 0L4.5 7.5zm-3-2.9a9.5 9.5 0 0 1 13 0l-1.1 1.2a7.8 7.8 0 0 0-10.8 0L1.5 4.6z"/></svg>
+                    <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor"><path d="M1 11h10V1L1 11z"/></svg>
+                    <svg width="14" height="10" viewBox="0 0 18 10" fill="currentColor"><rect x="0.5" y="1" width="14" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="2.5" y="2.8" width="9" height="4.4" rx="0.8"/><rect x="15.5" y="3.2" width="1.8" height="3.6" rx="0.6"/></svg>
+                  </span>
                 </div>
 
-                <div class="wave-rows">
-                  <div class="wave-track">
-                    <span>UPLINK</span>
-                    <div class="wave-bars">
-                      <span style="block-size: 38%"></span>
-                      <span style="block-size: 72%"></span>
-                      <span style="block-size: 55%"></span>
-                      <span style="block-size: 92%"></span>
-                      <span style="block-size: 64%"></span>
-                      <span style="block-size: 40%"></span>
-                      <span style="block-size: 84%"></span>
-                      <span style="block-size: 96%"></span>
-                      <span style="block-size: 58%"></span>
-                      <span style="block-size: 76%"></span>
-                      <span style="block-size: 46%"></span>
-                      <span style="block-size: 68%"></span>
+                <div class="app-topbar">
+                  <span class="app-topbar-brand">
+                    <svg width="26" height="17" viewBox="0 0 42 28" fill="none">
+                      <path d="M18.5 15.5V23.5H10.5C6.2 23.5 3.5 20.8 3.5 16.8V11.2C3.5 7.2 6.2 4.5 10.5 4.5H30.5C34.8 4.5 37.5 6.8 37.5 10C37.5 13.2 34.8 15.5 30.5 15.5H18.5Z" stroke="currentColor" stroke-width="3.5" stroke-linejoin="miter"/>
+                      <path d="M21.2 15.5L28 22.6C28.6 23.2 29.3 23.5 30.1 23.5H37.5" stroke="currentColor" stroke-width="3.5" stroke-linecap="butt" stroke-linejoin="round"/>
+                    </svg>
+                    CallReel
+                  </span>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </div>
+
+                <div class="app-tabs">
+                  <span class="app-tab active">Recordings</span>
+                  <span class="app-tab">Calls</span>
+                </div>
+
+                <div class="rec-list">
+                  <div class="rec-row">
+                    <span class="rec-play-mini">
+                      <svg width="8" height="9" viewBox="0 0 10 12" fill="currentColor"><path d="M2 1v10l7-5-7-5z"/></svg>
+                    </span>
+                    <div class="rec-info">
+                      <div class="rec-name">Alex (Work)</div>
+                      <div class="rec-date">Today · 14:27</div>
                     </div>
+                    <span class="rec-dur">48:16</span>
+                    <span class="rec-dots">⋮</span>
                   </div>
-                  <div class="wave-track">
-                    <span>DOWNLINK</span>
-                    <div class="wave-bars downlink">
-                      <span style="block-size: 62%"></span>
-                      <span style="block-size: 44%"></span>
-                      <span style="block-size: 88%"></span>
-                      <span style="block-size: 70%"></span>
-                      <span style="block-size: 35%"></span>
-                      <span style="block-size: 80%"></span>
-                      <span style="block-size: 95%"></span>
-                      <span style="block-size: 52%"></span>
-                      <span style="block-size: 74%"></span>
-                      <span style="block-size: 90%"></span>
-                      <span style="block-size: 60%"></span>
-                      <span style="block-size: 42%"></span>
+                  <div class="rec-row">
+                    <span class="rec-play-mini">
+                      <svg width="8" height="9" viewBox="0 0 10 12" fill="currentColor"><path d="M2 1v10l7-5-7-5z"/></svg>
+                    </span>
+                    <div class="rec-info">
+                      <div class="rec-name">Project Sync</div>
+                      <div class="rec-date">Yesterday · 10:02</div>
                     </div>
+                    <span class="rec-dur">27:09</span>
+                    <span class="rec-dots">⋮</span>
+                  </div>
+                  <div class="rec-row">
+                    <span class="rec-play-mini">
+                      <svg width="8" height="9" viewBox="0 0 10 12" fill="currentColor"><path d="M2 1v10l7-5-7-5z"/></svg>
+                    </span>
+                    <div class="rec-info">
+                      <div class="rec-name">Jamie</div>
+                      <div class="rec-date">Nov 28 · 18:31</div>
+                    </div>
+                    <span class="rec-dur">12:44</span>
+                    <span class="rec-dots">⋮</span>
                   </div>
                 </div>
-              </div>
 
-              <div class="output-files">
-                <div class="file-chip">
-                  <span>20261204_in_Alex</span>
-                  <span class="file-ext">.opus · 48 kbps</span>
-                </div>
-                <div class="file-chip">
-                  <span>20261204_in_Alex</span>
-                  <span class="file-ext">.mp4 · 1280p</span>
+                <div class="phone-player">
+                  <div class="waveform">
+                    <span style="block-size:18%"></span>
+                    <span style="block-size:36%"></span>
+                    <span style="block-size:24%"></span>
+                    <span style="block-size:48%"></span>
+                    <span style="block-size:82%"></span>
+                    <span style="block-size:58%"></span>
+                    <span style="block-size:94%"></span>
+                    <span style="block-size:66%"></span>
+                    <span style="block-size:32%"></span>
+                    <span style="block-size:74%"></span>
+                    <span style="block-size:52%"></span>
+                    <span style="block-size:28%"></span>
+                    <span style="block-size:64%"></span>
+                    <span style="block-size:96%"></span>
+                    <span style="block-size:86%"></span>
+                    <span style="block-size:42%"></span>
+                    <span style="block-size:60%"></span>
+                    <span style="block-size:34%"></span>
+                    <span class="dim" style="block-size:26%"></span>
+                    <span class="dim" style="block-size:44%"></span>
+                    <span class="dim" style="block-size:62%"></span>
+                    <span class="dim" style="block-size:48%"></span>
+                    <span class="dim" style="block-size:76%"></span>
+                    <span class="dim" style="block-size:88%"></span>
+                    <span class="dim" style="block-size:54%"></span>
+                    <span class="dim" style="block-size:36%"></span>
+                    <span class="dim" style="block-size:68%"></span>
+                    <span class="dim" style="block-size:44%"></span>
+                    <span class="dim" style="block-size:22%"></span>
+                  </div>
+
+                  <div class="scrubber-track">
+                    <span class="scrubber-thumb"></span>
+                  </div>
+                  <div class="scrubber-times">
+                    <span>00:00</span>
+                    <span>48:16</span>
+                  </div>
+
+                  <div class="player-controls">
+                    <span class="skip-btn">↺ 15</span>
+                    <span class="main-play-btn">
+                      <svg width="14" height="16" viewBox="0 0 14 16" fill="currentColor"><path d="M2 1.2v13.6L13 8 2 1.2z"/></svg>
+                    </span>
+                    <span class="skip-btn">15 ↻</span>
+                  </div>
+                  <div class="phone-gesture-bar"></div>
                 </div>
               </div>
             </div>
@@ -162,181 +252,158 @@
     <!-- Features -->
     <section class="section" id="features">
       <div class="container">
-        <div class="section-header">
-          <span class="section-label">Built for clarity</span>
-          <h2>Everything modern Android makes hard, handled cleanly.</h2>
-          <p class="section-lead">
-            Unlike microphone-hack recorders that sound muffled or break on Bluetooth, CallReel captures real call audio through Android’s shell layer via Shizuku—and optionally records full video calls right alongside it.
-          </p>
-        </div>
+        <span class="section-eyebrow">Features</span>
+        <h2>Everything you need for reliable call recording.</h2>
 
-        <div class="feature-grid">
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+        <div class="features-grid">
+          <div class="feature-item">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
             </div>
-            <h3>Video Call Recording</h3>
-            <p>On Android 14+, automatically capture screen + call audio into an H.264 MP4 next to your audio file during WhatsApp and Telecom video calls, or toggle manually from the notification.</p>
-          </article>
+            <div>
+              <h3>Voice &amp; Video Recording</h3>
+              <p>Record phone calls, video calls (Android 14+), and in-app VoIP audio in high quality.</p>
+            </div>
+          </div>
 
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          <div class="feature-item">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="10" x2="4" y2="14"/><line x1="8" y1="6" x2="8" y2="18"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="16" y2="17"/><line x1="20" y1="10" x2="20" y2="14"/></svg>
             </div>
-            <h3>Both Sides &amp; Bluetooth</h3>
-            <p>Crystal-clear incoming and outgoing capture even with Bluetooth earbuds or wired headsets—plus optional stereo channel splitting (your voice left, caller right).</p>
-          </article>
+            <div>
+              <h3>Clean, Clear Audio</h3>
+              <p>Optimized capture for both sides of calls, Bluetooth headsets, and stereo channel splitting.</p>
+            </div>
+          </div>
 
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <div class="feature-item">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
             </div>
-            <h3>Cellular, VoLTE &amp; VoIP</h3>
-            <p>Works across regular carrier calls, VoLTE, and supported third-party calling apps (such as WhatsApp, Signal, and Telegram) on Android 14 and newer.</p>
-          </article>
+            <div>
+              <h3>Works Without Root</h3>
+              <p>Powered by Shizuku for secure, system-level capture — no rooting or bootloader unlock required.</p>
+            </div>
+          </div>
 
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <div class="feature-item">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
             </div>
-            <h3>100% On-Device Privacy</h3>
-            <p>Zero servers, zero analytics, zero ads. Recordings are written directly to the folder you pick via Android Storage Access Framework, and Shizuku can auto-stop when calls end.</p>
-          </article>
+            <div>
+              <h3>Private &amp; On-Device</h3>
+              <p>Your recordings stay strictly on your device. No accounts, no cloud servers, no tracking.</p>
+            </div>
+          </div>
 
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <div class="feature-item">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
             </div>
-            <h3>Smart Automation &amp; Codecs</h3>
-            <p>Auto-record incoming or outgoing calls with contact &amp; cross-country exclusion rules, custom filename templates, and Opus, AAC, HE-AAC, or AMR-WB encoding.</p>
-          </article>
+            <div>
+              <h3>Organize &amp; Manage</h3>
+              <p>Custom filename templates, contact filters, and auto-record rules saved straight to your chosen folder.</p>
+            </div>
+          </div>
 
-          <article class="card">
-            <div class="card-icon" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <div class="feature-item">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
             </div>
-            <h3>Zero Idle Battery Drain</h3>
-            <p>CallReel wakes up only when a call happens—no persistent background daemon, no accessibility service hacks, and clean post-call play/share/delete controls.</p>
-          </article>
+            <div>
+              <h3>Export &amp; Share</h3>
+              <p>Standard Opus, AAC, and MP4 files make it effortless to play, share, or back up anywhere.</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- Pricing -->
     <section class="section" id="pricing">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-label">Simple, honest pricing</span>
-          <h2>Test it on your phone first. Pay once to unlock forever.</h2>
-          <p class="section-lead">
-            Because Android hardware and OEM software vary, every feature—including video call recording—is unlocked for 5 minutes per call in the free version so you can verify everything works before spending a cent.
+      <div class="container pricing-layout">
+        <div class="pricing-intro">
+          <span class="section-eyebrow">Pricing</span>
+          <h2>Try it on your phone first. Pay once to unlock forever.</h2>
+          <p>
+            Download CallReel for free and test audio &amp; video calls for up to 5 minutes per call. When you're ready, unlock unlimited recording with a one-time purchase — no subscriptions.
           </p>
         </div>
 
-        <div class="pricing-grid">
-          <article class="price-card">
-            <div class="price-tier">
-              <h3>Free</h3>
-            </div>
-            <div class="price-figure">
-              <span class="price-amount">$0</span>
-              <span class="price-cadence">forever</span>
-            </div>
-            <p class="price-summary">Full audio &amp; video call testing on your device with zero ads.</p>
-            <ul class="feature-list">
-              <li><span class="cap" aria-hidden="true">•</span> Up to <strong>5 minutes</strong> per call (cleanly saves file at 5:00)</li>
-              <li><span class="check" aria-hidden="true">✓</span> Both-sides audio + stereo split + all codecs</li>
-              <li><span class="check" aria-hidden="true">✓</span> Video call recording on Android 14+</li>
-              <li><span class="check" aria-hidden="true">✓</span> Automatic recording &amp; contact exclusion rules</li>
-              <li><span class="check" aria-hidden="true">✓</span> Zero ads, zero tracking, 100% local files</li>
-            </ul>
-            <a class="btn btn-secondary" href="https://play.google.com/store/apps/details?id=io.github.fluxism.callreel" rel="noopener">
-              Download Free on Google Play
-            </a>
-          </article>
+        <article class="price-card">
+          <div class="price-card-top">
+            <h3>Free</h3>
+          </div>
+          <div class="price-amount">$0</div>
+          <div class="price-note">Free to try forever</div>
+          <ul class="price-list">
+            <li><span class="check-icon" aria-hidden="true">✓</span> Test on your device</li>
+            <li><span class="check-icon" aria-hidden="true">✓</span> Up to 5 minutes per call</li>
+            <li><span class="check-icon" aria-hidden="true">✓</span> All core &amp; video features</li>
+          </ul>
+        </article>
 
-          <article class="price-card featured">
-            <div class="price-tier">
-              <h3>CallReel Pro</h3>
-              <span class="tier-pill">ONE-TIME UNLOCK</span>
-            </div>
-            <div class="price-figure">
-              <span class="price-amount">$9.99</span>
-              <span class="price-cadence">one-time · no subscription</span>
-            </div>
-            <p class="price-summary">Unlock unlimited call &amp; video call recording across all Android devices on your Google Account.</p>
-            <ul class="feature-list">
-              <li><span class="check" aria-hidden="true">✓</span> <strong>Unlimited</strong> audio &amp; video recording duration</li>
-              <li><span class="check" aria-hidden="true">✓</span> Everything in Free, with zero time caps</li>
-              <li><span class="check" aria-hidden="true">✓</span> Linked to your Google Account (instant Restore on new phones)</li>
-              <li><span class="check" aria-hidden="true">✓</span> Lifetime updates — never pay a monthly fee</li>
-              <li><span class="check" aria-hidden="true">✓</span> Directly funds ongoing Android 14–17 compatibility</li>
-            </ul>
-            <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=io.github.fluxism.callreel" rel="noopener">
-              Start Free &amp; Unlock in App
-            </a>
-          </article>
-        </div>
+        <article class="price-card recommended">
+          <div class="price-card-top">
+            <h3>CallReel Pro</h3>
+            <span class="recommended-pill">Recommended</span>
+          </div>
+          <div class="price-amount">$9.99</div>
+          <div class="price-note">One-time purchase · Google Account</div>
+          <ul class="price-list">
+            <li><span class="check-icon" aria-hidden="true">✓</span> Unlimited recording length</li>
+            <li><span class="check-icon" aria-hidden="true">✓</span> All audio &amp; video features</li>
+            <li><span class="check-icon" aria-hidden="true">✓</span> Lifetime updates across devices</li>
+          </ul>
+          <a class="btn-primary-solid" href="https://play.google.com/store/apps/details?id=io.github.fluxism.callreel" rel="noopener">
+            <svg width="13" height="14" viewBox="0 0 16 18" fill="currentColor" aria-hidden="true"><path d="M1.2 1.1C.9 1.4.7 1.9.7 2.5v13c0 .6.2 1.1.5 1.4l8-7.9-8-7.9zm9.5 9.4l2.4 2.4-9.8 5.6 7.4-8zm3.4-1.9l-2.3-1.3L10 9l1.8 1.8 2.3-1.3c.6-.3.6-1.2 0-1.6v.7zM3.3 0l9.8 5.6-2.4 2.4-7.4-8z"/></svg>
+            Get on Google Play
+          </a>
+        </article>
       </div>
     </section>
 
-    <!-- Setup & Compatibility -->
-    <section class="section" id="setup">
+    <!-- Powered by Shizuku / How It Works -->
+    <section class="section" id="how-it-works">
       <div class="container">
-        <div class="section-header">
-          <span class="section-label">2-minute setup</span>
-          <h2>No root required. Just Shizuku.</h2>
-          <p class="section-lead">
-            CallReel uses Shizuku’s wireless debugging bridge to access Android’s shell audio and display capture APIs without unlocking your bootloader or rooting your device.
-          </p>
-        </div>
+        <div class="shizuku-banner">
+          <div class="shizuku-art" aria-hidden="true">
+            <svg viewBox="0 0 280 220" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="shz1" x1="0" y1="200" x2="260" y2="20" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#a79ad9" stop-opacity="0.72"/>
+                  <stop offset="50%" stop-color="#f8f7ff" stop-opacity="0.95"/>
+                  <stop offset="100%" stop-color="#c4b9ea" stop-opacity="0.3"/>
+                </linearGradient>
+                <linearGradient id="shz2" x1="20" y1="220" x2="280" y2="80" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#8b7ec9" stop-opacity="0.52"/>
+                  <stop offset="55%" stop-color="#ffffff" stop-opacity="0.88"/>
+                  <stop offset="100%" stop-color="#dcd6f5" stop-opacity="0.1"/>
+                </linearGradient>
+              </defs>
+              <rect width="280" height="220" fill="#e4dff6"/>
+              <path d="M-20 190C55 120 115 25 225 15L280 12C235 90 165 155 45 225Z" fill="url(#shz1)"/>
+              <path d="M0 220C85 155 155 95 280 75L280 220Z" fill="url(#shz2)"/>
+              <path d="M-10 185C65 115 125 32 235 20" stroke="#ffffff" stroke-opacity="0.85" stroke-width="2.2"/>
+              <path d="M25 220C100 155 170 100 280 84" stroke="#ffffff" stroke-opacity="0.75" stroke-width="1.8"/>
+            </svg>
+          </div>
 
-        <div class="steps-grid">
-          <div class="step-card">
-            <span class="step-num">1</span>
-            <h3>Install &amp; Start Shizuku</h3>
-            <p>Install Shizuku from Google Play and start it in 30 seconds via Android’s built-in Wireless Debugging (no PC needed on Android 11+).</p>
+          <div class="shizuku-copy">
+            <span class="section-eyebrow">Built for Android</span>
+            <h2>Powered by Shizuku.</h2>
+            <p>
+              CallReel uses Shizuku to access Android's audio and screen capture capabilities cleanly and safely, without root. It's a lightweight, trusted approach that keeps your device secure.
+            </p>
           </div>
-          <div class="step-card">
-            <span class="step-num">2</span>
-            <h3>Grant Access &amp; Pick Folder</h3>
-            <p>Open CallReel, approve the Shizuku prompt, choose where recordings should be saved on your phone, and enable video calls if desired.</p>
-          </div>
-          <div class="step-card">
-            <span class="step-num">3</span>
-            <h3>Record Automatically or On-Demand</h3>
-            <p>Make a test call to verify audio &amp; video quality for up to 5 minutes free. Upgrade once to CallReel Pro whenever you want unlimited length.</p>
-          </div>
-        </div>
 
-        <div style="margin-block-start: 2rem;">
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Android Version</th>
-                  <th>Audio Recording</th>
-                  <th>Third-Party VoIP &amp; Video Calls</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><strong>Android 14 – 17</strong></td>
-                  <td>Full support (cellular, VoLTE, Bluetooth)</td>
-                  <td>Supported (e.g., WhatsApp &amp; Android Telecom apps)</td>
-                </tr>
-                <tr>
-                  <td><strong>Android 12 – 13</strong></td>
-                  <td>Basic cellular support</td>
-                  <td>Limited (Pixel devices may support VoIP audio)</td>
-                </tr>
-                <tr>
-                  <td><strong>Android 11</strong></td>
-                  <td>Limited (requires unlocked screen)</td>
-                  <td>Not supported</td>
-                </tr>
-              </tbody>
-            </table>
+          <div class="shizuku-points">
+            <ul>
+              <li><span class="check-icon" aria-hidden="true">✓</span> No root required</li>
+              <li><span class="check-icon" aria-hidden="true">✓</span> Lightweight and fast</li>
+              <li><span class="check-icon" aria-hidden="true">✓</span> Respects system security</li>
+              <li><span class="check-icon" aria-hidden="true">✓</span> Works on modern Android devices</li>
+            </ul>
           </div>
         </div>
       </div>
@@ -344,41 +411,51 @@
 
     <!-- FAQ -->
     <section class="section" id="faq">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-label">Questions</span>
-          <h2>Frequently asked questions</h2>
+      <div class="container faq-layout">
+        <div>
+          <span class="section-eyebrow">FAQ</span>
+          <h2>Frequently asked questions.</h2>
         </div>
 
         <div class="faq-list">
           <details class="faq-item">
-            <summary>What happens when a call hits 5 minutes on the free version?</summary>
-            <p>At 4:30 you’ll see a brief 30-second heads-up. At 5:00 of active recording time (paused time doesn’t count), CallReel cleanly finalizes and saves your full 5-minute audio and video files so nothing is lost, then lets you tap to unlock CallReel Pro if you’d like unlimited duration.</p>
+            <summary>
+              <span>What apps and call types can CallReel record?</span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 8 10 13 15 8"/></svg>
+            </summary>
+            <p>CallReel records regular cellular and VoLTE calls on Android 11–17, plus third-party VoIP and video calls (such as WhatsApp and other Android Telecom apps) on Android 14+. Video calls are saved as H.264 MP4 files right alongside the audio file.</p>
           </details>
 
           <details class="faq-item">
-            <summary>If I buy CallReel Pro and get a new phone, do I have to pay again?</summary>
-            <p>No. CallReel Pro is a one-time Google Play in-app purchase linked to your Google Account. Install CallReel on your new device, sign in with the same Google Account, and tap <strong>Restore Purchase</strong> to unlock immediately.</p>
+            <summary>
+              <span>Do I need to root my phone?</span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 8 10 13 15 8"/></svg>
+            </summary>
+            <p>No. CallReel works on non-rooted Android phones using Shizuku (available free on Google Play), which activates in under a minute through Android's built-in Wireless Debugging.</p>
           </details>
 
           <details class="faq-item">
-            <summary>Why does CallReel require Shizuku?</summary>
-            <p>Modern Android blocks standard apps from reading the real downlink voice call audio stream. Shizuku lets CallReel invoke Android’s shell-level capture APIs securely on your own device without rooting or using fragile AccessibilityService workarounds.</p>
+            <summary>
+              <span>Why does CallReel use Shizuku?</span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 8 10 13 15 8"/></svg>
+            </summary>
+            <p>Standard Android apps are blocked from capturing clean downlink call audio. Shizuku lets CallReel invoke Android's own shell capture APIs locally on your device without rooting or relying on fragile AccessibilityService workarounds.</p>
           </details>
 
           <details class="faq-item">
-            <summary>Does CallReel upload my recordings or collect personal data?</summary>
-            <p>Never. CallReel has no backend servers, no accounts of its own, no analytics, and no ads. Every audio and MP4 video file is saved strictly to the local folder you choose on your device. Read our <a href="/privacy/">Privacy Policy</a> for full details.</p>
+            <summary>
+              <span>Is it legal to record calls?</span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 8 10 13 15 8"/></svg>
+            </summary>
+            <p>Call and video recording laws vary by country and state, and many jurisdictions require consent from all parties. CallReel does not notify callers or ask for consent automatically — you are solely responsible for complying with your local laws.</p>
           </details>
 
           <details class="faq-item">
-            <summary>Is CallReel open source?</summary>
-            <p>Yes. CallReel is an open-source fork licensed under GPL-3.0 with Section 7 additional terms. Full source code, issue tracking, and upstream attributions are available on <a href="https://github.com/fluxism/CallReel" rel="noopener">GitHub</a>.</p>
-          </details>
-
-          <details class="faq-item">
-            <summary>Is call recording legal where I live?</summary>
-            <p>Call and video recording laws vary widely by country and state—many jurisdictions require consent from all parties. CallReel does not notify callers or request consent for you. You are solely responsible for complying with applicable local laws.</p>
+            <summary>
+              <span>Can I transfer my recordings to another device?</span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 8 10 13 15 8"/></svg>
+            </summary>
+            <p>Yes! Every recording is saved in standard Opus, AAC, or MP4 format inside the local folder you pick on your phone, so you can copy, back up, or share files freely. Your CallReel Pro purchase is tied to your Google Account and restores instantly on any new Android phone.</p>
           </details>
         </div>
       </div>
@@ -386,24 +463,24 @@
   </main>
 
   <footer class="site-footer">
-    <div class="container">
-      <div class="footer-grid">
-        <a class="brand" href="/">
-          <img src="/assets/icon.svg" alt="" width="28" height="28">
+    <div class="container footer-bar">
+      <div class="footer-left">
+        <a class="brand" href="/" style="font-size: 1.05rem;">
+          <svg class="brand-mark" style="inline-size: 1.8rem; block-size: 1.2rem;" viewBox="0 0 42 28" fill="none" aria-hidden="true">
+            <path d="M18.5 15.5V23.5H10.5C6.2 23.5 3.5 20.8 3.5 16.8V11.2C3.5 7.2 6.2 4.5 10.5 4.5H30.5C34.8 4.5 37.5 6.8 37.5 10C37.5 13.2 34.8 15.5 30.5 15.5H18.5Z" stroke="currentColor" stroke-width="3.4" stroke-linejoin="miter"/>
+            <path d="M21.2 15.5L28 22.6C28.6 23.2 29.3 23.5 30.1 23.5H37.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="butt" stroke-linejoin="round"/>
+          </svg>
           <span>CallReel</span>
         </a>
-
-        <ul class="footer-links">
-          <li><a href="/support/">Setup &amp; Support</a></li>
-          <li><a href="/privacy/">Privacy Policy</a></li>
-          <li><a href="https://github.com/fluxism/CallReel" rel="noopener">GitHub</a></li>
-          <li><a href="https://github.com/fluxism/CallReel/issues" rel="noopener">Report an Issue</a></li>
-        </ul>
+        <span class="footer-divider" aria-hidden="true"></span>
+        <span class="footer-tagline">Record. Keep. Revisit.</span>
       </div>
 
-      <p class="footer-disclaimer">
-        © 2026 CallReel · Licensed under GNU GPL v3.0. CallReel is an independent open-source fork; full upstream attribution is shown inside the app (Settings → About) and in the source repository. Recording calls and video calls may require consent from all participants depending on your jurisdiction; users are solely responsible for complying with applicable laws.
-      </p>
+      <ul class="footer-links">
+        <li><a href="/support/">Support</a></li>
+        <li><a href="/privacy/">Privacy Policy</a></li>
+        <li><a href="/terms/">Terms of Service</a></li>
+      </ul>
     </div>
   </footer>
 </body>

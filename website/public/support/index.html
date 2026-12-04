@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Setup &amp; Support — CallReel</title>
   <meta name="description" content="How to set up Shizuku, configure audio and video call recording, restore CallReel Pro purchases, and troubleshoot common issues.">
-  <meta name="theme-color" content="#16163d">
+  <meta name="theme-color" content="#f6f5fc">
   <link rel="canonical" href="https://callreel.app/support/">
   <link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=3">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -16,14 +16,18 @@
   <header class="site-header">
     <div class="container nav-bar">
       <a class="brand" href="/">
-        <img src="/assets/icon.svg" alt="" width="34" height="34">
+        <svg class="brand-mark" viewBox="0 0 42 28" fill="none" aria-hidden="true">
+          <path d="M18.5 15.5V23.5H10.5C6.2 23.5 3.5 20.8 3.5 16.8V11.2C3.5 7.2 6.2 4.5 10.5 4.5H30.5C34.8 4.5 37.5 6.8 37.5 10C37.5 13.2 34.8 15.5 30.5 15.5H18.5Z" stroke="currentColor" stroke-width="3.4" stroke-linejoin="miter"/>
+          <path d="M21.2 15.5L28 22.6C28.6 23.2 29.3 23.5 30.1 23.5H37.5" stroke="currentColor" stroke-width="3.4" stroke-linecap="butt" stroke-linejoin="round"/>
+        </svg>
         <span>CallReel</span>
       </a>
       <nav aria-label="Primary">
         <ul class="nav-links">
           <li><a href="/">Home</a></li>
           <li><a href="/support/" aria-current="page">Support</a></li>
-          <li><a href="/privacy/">Privacy</a></li>
+          <li><a href="/privacy/">Privacy Policy</a></li>
+          <li><a href="/terms/">Terms</a></li>
         </ul>
       </nav>
     </div>
@@ -32,59 +36,64 @@
   <main id="main" class="prose-page">
     <div class="container">
       <article class="prose-card">
+        <span class="section-eyebrow">Help Center</span>
         <h1>Setup &amp; Support</h1>
         <p class="prose-meta">Quick-start guide for CallReel on Android 11–17</p>
 
-        <h2>1. First-Time Shizuku Setup (No PC Needed)</h2>
+        <h2>1. First-Time Shizuku Setup (No Root, No PC Needed)</h2>
         <ol>
           <li>Install <strong>Shizuku</strong> from <a href="https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api" rel="noopener">Google Play</a>.</li>
-          <li>Enable <strong>Developer options</strong> on your phone (Settings → About phone → tap <em>Build number</em> 7 times).</li>
-          <li>Inside Developer options, turn on <strong>Wireless debugging</strong> while connected to Wi-Fi.</li>
-          <li>Open Shizuku → tap <strong>Pairing</strong> → enter the 6-digit pairing code from Wireless debugging → return to Shizuku and tap <strong>Start</strong>.</li>
-          <li>Open <strong>CallReel</strong>, accept the legal disclaimer, grant the onboarding permissions, pick a recording folder, and approve the Shizuku authorization prompt.</li>
+          <li>Enable <strong>Developer options</strong> (Settings → About phone → tap <em>Build number</em> 7 times).</li>
+          <li>In Developer options, turn on <strong>Wireless debugging</strong> while connected to Wi-Fi.</li>
+          <li>Open Shizuku → tap <strong>Pairing</strong> → enter the 6-digit pairing code → return to Shizuku and tap <strong>Start</strong>.</li>
+          <li>Open <strong>CallReel</strong>, accept the disclaimer, grant onboarding permissions, pick a recording folder, and approve the Shizuku prompt.</li>
         </ol>
 
-        <h2>2. Enabling Video Call Recording (Android 14+)</h2>
+        <h2>2. Video Call Recording (Android 14+)</h2>
         <ol>
           <li>Open CallReel → <strong>Recording</strong> section.</li>
-          <li>Ensure <strong>Call Detection Method</strong> is set to <em>InCallService</em>.</li>
-          <li>Turn on <strong>Record third-party apps</strong> (for WhatsApp and other VoIP apps) and <strong>Record video on video calls</strong>.</li>
-          <li>During a video call, video recording starts automatically (or tap <strong>Record video</strong> / <strong>Stop video</strong> on the notification).</li>
+          <li>Keep <strong>Call Detection Method</strong> set to <em>InCallService</em>.</li>
+          <li>Enable <strong>Record third-party apps</strong> (for WhatsApp and other VoIP apps) and <strong>Record video on video calls</strong>.</li>
+          <li>During a video call, video capture starts automatically — or tap <strong>Record video</strong> / <strong>Stop video</strong> on the notification.</li>
         </ol>
 
         <div class="callout">
-          <strong>Good to know:</strong> Video recording captures the entire visible screen at up to 1280px (30 fps H.264, ~15 MB/min) into an <code>.mp4</code> file alongside your audio file. Secure windows appear black.
+          <strong>Good to know:</strong> Video recording captures the visible screen at up to 1280px (30 fps H.264, ~15 MB/min) into an <code>.mp4</code> file alongside your audio file. Secure windows record as black.
         </div>
 
-        <h2>3. Free Version vs. CallReel Pro &amp; Restoring Purchases</h2>
+        <h2>3. Free Version, CallReel Pro &amp; Restoring Purchases</h2>
         <ul>
-          <li><strong>Free tier:</strong> Records full audio and video for up to <strong>5 minutes per call</strong>. Paused time does not count against your 5 minutes, and your recording is cleanly saved when the 5-minute mark is reached.</li>
-          <li><strong>CallReel Pro ($9.99 one-time):</strong> Removes the 5-minute limit permanently across all devices signed into your Google Account.</li>
-          <li><strong>Restore on a new device:</strong> Open CallReel → tap the <strong>Unlock Unlimited Recording</strong> card → tap <strong>Restore Purchase</strong>.</li>
+          <li><strong>Free tier:</strong> Full audio and video capture up to <strong>5 minutes per call</strong> (paused time excluded). Recordings stop cleanly and save at 5:00.</li>
+          <li><strong>CallReel Pro ($9.99 one-time):</strong> Unlocks unlimited duration permanently across all Android devices signed into your Google Account.</li>
+          <li><strong>Restore on a new phone:</strong> Open CallReel → tap the <strong>Unlock Unlimited Recording</strong> card → tap <strong>Restore Purchase</strong>.</li>
         </ul>
 
         <h2>4. Troubleshooting Quick Checks</h2>
         <ul>
-          <li><strong>Silent or one-sided audio:</strong> In Settings → <em>Audio configuration</em>, try switching the <strong>Audio codec</strong> to <em>AAC</em> or testing a different <strong>Audio source</strong> (e.g., <em>Uplink + Downlink</em>).</li>
-          <li><strong>Shizuku stopped after a reboot:</strong> Android resets wireless ADB after a restart; open Shizuku and tap <em>Start</em>, or enable CallReel’s <em>Manage Shizuku</em> security toggle if using a supported automation setup.</li>
-          <li><strong>Recording stops in the background:</strong> Ensure CallReel is excluded from battery optimization (and disable OEM-specific aggressive app killers on Xiaomi, Oppo, Vivo, or Samsung).</li>
+          <li><strong>Silent or one-sided audio:</strong> In Settings → <em>Audio configuration</em>, switch the <strong>Audio codec</strong> to <em>AAC</em> or try <em>Uplink + Downlink</em> as the audio source.</li>
+          <li><strong>Shizuku stopped after a reboot:</strong> Android resets wireless ADB on restart; open Shizuku and tap <em>Start</em>.</li>
+          <li><strong>Recording stops mid-call:</strong> Make sure CallReel is excluded from battery optimization and any OEM background app killer.</li>
         </ul>
 
-        <h2>5. Full Documentation &amp; Bug Reports</h2>
+        <h2>5. Documentation &amp; Bug Reports</h2>
         <p>
-          Browse the full technical documentation in our <a href="https://github.com/fluxism/CallReel/blob/main/docs/SUPPORT.md" rel="noopener">GitHub Docs</a>, or report a bug with exported logs via <a href="https://github.com/fluxism/CallReel/issues/new/choose" rel="noopener">GitHub Issues</a>.
+          Full technical docs are on <a href="https://github.com/fluxism/CallReel/blob/main/docs/SUPPORT.md" rel="noopener">GitHub Docs</a>. To report a device-specific bug, enable log recording in Settings → Debug Options, reproduce the issue, export logs, and open a <a href="https://github.com/fluxism/CallReel/issues/new/choose" rel="noopener">GitHub Issue</a>.
         </p>
       </article>
     </div>
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-grid">
-      <span>© 2026 CallReel</span>
+    <div class="container footer-bar">
+      <div class="footer-left">
+        <a class="brand" href="/" style="font-size: 1.05rem;"><span>CallReel</span></a>
+        <span class="footer-divider" aria-hidden="true"></span>
+        <span class="footer-tagline">Record. Keep. Revisit.</span>
+      </div>
       <ul class="footer-links">
-        <li><a href="/">Home</a></li>
+        <li><a href="/support/">Support</a></li>
         <li><a href="/privacy/">Privacy Policy</a></li>
-        <li><a href="https://github.com/fluxism/CallReel" rel="noopener">GitHub</a></li>
+        <li><a href="/terms/">Terms of Service</a></li>
       </ul>
     </div>
   </footer>
