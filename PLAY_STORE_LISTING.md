@@ -85,7 +85,7 @@ LEGAL DISCLAIMER
 Call and video recording laws vary by country and jurisdiction. You may be legally required to obtain consent from all parties before recording. CallReel does not notify callers or request consent for you. You are solely responsible for complying with applicable local laws.
 ```
 
-### Release Notes / What's New (`1.3.0`, versionCode `7`)
+### Release Notes / What's New (`1.3.0`, versionCode `8`)
 ```text
 • Introduced CallReel Plus ($19.99/yr) with unlimited duration & Save to Google Drive
 • Introduced CallReel Pro ($29.99/yr) with on-device NVIDIA Parakeet AI transcription, 4-digit PIN app lock protection, and VIP Priority Support

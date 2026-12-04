@@ -1,3 +1,2 @@
-- Added CallReel Plus ($19.99/yr) subscription with unlimited recording duration and Save to Google Drive
-- Added CallReel Pro ($29.99/yr) subscription with on-device NVIDIA Parakeet AI transcription, 4-digit PIN app lock, and VIP Priority Support
-- Added guided Shizuku download links and setup walkthrough when Shizuku is not installed
+- Replaced the Home screen toggle with a prominent "Record calls" switch for one-tap automatic call recording
+- Moved the "Save to Google Drive" toggle into Settings under Recording

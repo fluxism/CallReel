@@ -59,6 +59,12 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val _isDriveAutoUploadEnabled = MutableStateFlow(preferences.isGoogleDriveAutoUploadEnabled())
     val isDriveAutoUploadEnabled: StateFlow<Boolean> = _isDriveAutoUploadEnabled.asStateFlow()
 
+    private val _autoRecordIncoming = MutableStateFlow(preferences.isAutoRecordIncomingEnabled())
+    val autoRecordIncoming: StateFlow<Boolean> = _autoRecordIncoming.asStateFlow()
+
+    private val _autoRecordOutgoing = MutableStateFlow(preferences.isAutoRecordOutgoingEnabled())
+    val autoRecordOutgoing: StateFlow<Boolean> = _autoRecordOutgoing.asStateFlow()
+
     private val _uploadingUri = MutableStateFlow<Uri?>(null)
     val uploadingUri: StateFlow<Uri?> = _uploadingUri.asStateFlow()
 
@@ -76,6 +82,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshRecordings() {
         _isDriveAutoUploadEnabled.value = preferences.isGoogleDriveAutoUploadEnabled()
+        _autoRecordIncoming.value = preferences.isAutoRecordIncomingEnabled()
+        _autoRecordOutgoing.value = preferences.isAutoRecordOutgoingEnabled()
         viewModelScope.launch {
             _isLoading.value = true
             val library = repository.loadLibrary()
@@ -105,6 +113,17 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     fun consumeSnackbar() {
         _snackbarMessage.value = null
+    }
+
+    /** Enables or disables automatic call recording for both incoming and outgoing calls. */
+    fun setRecordCallsEnabled(enabled: Boolean) {
+        preferences.setAutoRecordIncomingEnabled(enabled)
+        preferences.setAutoRecordOutgoingEnabled(enabled)
+        _autoRecordIncoming.value = enabled
+        _autoRecordOutgoing.value = enabled
+        _snackbarMessage.value = appContext.getString(
+            if (enabled) R.string.home_record_calls_enabled_msg else R.string.home_record_calls_disabled_msg
+        )
     }
 
     // --- Audio Playback Controls ---

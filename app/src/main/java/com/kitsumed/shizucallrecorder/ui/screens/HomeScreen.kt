@@ -159,7 +159,8 @@ fun HomeScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val playbackState by viewModel.playbackState.collectAsState()
-    val isDriveAutoUploadEnabled by viewModel.isDriveAutoUploadEnabled.collectAsState()
+    val autoRecordIncoming by viewModel.autoRecordIncoming.collectAsState()
+    val autoRecordOutgoing by viewModel.autoRecordOutgoing.collectAsState()
     val uploadingUri by viewModel.uploadingUri.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
 
@@ -368,17 +369,15 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(6.dp))
             }
 
-            // Save to Google Drive quick toggle card (CallReel Plus feature)
-            GoogleDriveToggleCard(
-                enabled = proState.hasPlusAccess && isDriveAutoUploadEnabled,
-                isLockedToPlus = !proState.hasPlusAccess,
+            // Record calls quick toggle card
+            RecordCallsToggleCard(
+                incomingEnabled = autoRecordIncoming,
+                outgoingEnabled = autoRecordOutgoing,
                 onCheckedChange = { wantEnabled ->
-                    if (!proState.hasPlusAccess) {
-                        openUpgradeModal(SubscriptionTier.PLUS)
-                    } else {
-                        viewModel.toggleGoogleDriveBackup(wantEnabled) { pendingIntent ->
-                            driveAuthLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build())
-                        }
+                    viewModel.setRecordCallsEnabled(wantEnabled)
+                    if (wantEnabled && showSettingsHint) {
+                        preferences.setSettingsHintSeen(true)
+                        showSettingsHint = false
                     }
                 },
                 modifier = Modifier
@@ -701,22 +700,33 @@ private fun SegmentedMediaTabs(
 }
 
 @Composable
-private fun GoogleDriveToggleCard(
-    enabled: Boolean,
-    isLockedToPlus: Boolean,
+private fun RecordCallsToggleCard(
+    incomingEnabled: Boolean,
+    outgoingEnabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isEnabled = incomingEnabled || outgoingEnabled
+    val subtitle = when {
+        incomingEnabled && outgoingEnabled -> stringResource(R.string.home_record_calls_subtitle_both)
+        incomingEnabled -> stringResource(R.string.home_record_calls_subtitle_incoming)
+        outgoingEnabled -> stringResource(R.string.home_record_calls_subtitle_outgoing)
+        else -> stringResource(R.string.home_record_calls_subtitle_off)
+    }
+
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(
+            width = if (isEnabled) 1.5.dp else 1.dp,
+            color = if (isEnabled) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant
+        )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onCheckedChange(!enabled) }
+                .clickable { onCheckedChange(!isEnabled) }
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -725,49 +735,29 @@ private fun GoogleDriveToggleCard(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(RoundedCornerShape(11.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(
+                        if (isEnabled) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.primaryContainer
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = if (enabled) Icons.Default.CloudDone else Icons.Default.CloudUpload,
+                    imageVector = Icons.Default.Mic,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = if (isEnabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
             }
 
             Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.drive_save_switch_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    if (isLockedToPlus) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Text(
-                                text = stringResource(R.string.plus_badge_short),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp)
-                            )
-                        }
-                    }
-                }
                 Text(
-                    text = when {
-                        isLockedToPlus -> stringResource(R.string.drive_save_switch_subtitle_plus_gate)
-                        enabled -> stringResource(R.string.drive_save_switch_subtitle_on)
-                        else -> stringResource(R.string.drive_save_switch_subtitle_off)
-                    },
+                    text = stringResource(R.string.home_record_calls_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -775,19 +765,10 @@ private fun GoogleDriveToggleCard(
                 )
             }
 
-            if (isLockedToPlus) {
-                Icon(
-                    imageVector = Icons.Default.Lock,
-                    contentDescription = stringResource(R.string.plus_badge_short),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-            } else {
-                Switch(
-                    checked = enabled,
-                    onCheckedChange = onCheckedChange
-                )
-            }
+            Switch(
+                checked = isEnabled,
+                onCheckedChange = onCheckedChange
+            )
         }
     }
 }

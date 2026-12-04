@@ -464,6 +464,13 @@
     <string name="home_video_playback_error">Could not play this video inside CallReel.</string>
     <string name="home_video_open_external">Open in external player</string>
     <string name="home_enable_recordings_hint">Enable recordings</string>
+    <string name="home_record_calls_title">Record calls</string>
+    <string name="home_record_calls_subtitle_both">Automatically recording incoming &amp; outgoing calls</string>
+    <string name="home_record_calls_subtitle_incoming">Automatically recording incoming calls</string>
+    <string name="home_record_calls_subtitle_outgoing">Automatically recording outgoing calls</string>
+    <string name="home_record_calls_subtitle_off">Off · Tap to automatically record calls</string>
+    <string name="home_record_calls_enabled_msg">Automatic call recording enabled.</string>
+    <string name="home_record_calls_disabled_msg">Automatic call recording turned off.</string>
 
     <!-- Google Drive Backup (CallReel Plus) -->
     <string name="drive_save_switch_title">Save to Google Drive</string>

@@ -74,7 +74,7 @@ android {
         minSdk = 30
         targetSdk = 37
         // Keep theses two values hard-coded here and update them per version.
-        versionCode = 7
+        versionCode = 8
         versionName = "1.3.0"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
