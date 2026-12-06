@@ -14,7 +14,7 @@ package com.kitsumed.shizucallrecorder.billing
  * CallReel subscription tiers ordered from lowest to highest entitlement.
  */
 enum class SubscriptionTier(val key: String) {
-    /** Free: up to 5 minutes/call recording, local audio & video capture. */
+    /** Free: up to 1 hour/day recording, local audio & video capture. */
     FREE("free"),
 
     /** CallReel Plus ($19.99/yr): unlimited recording duration + Save to Google Drive. */
@@ -50,18 +50,21 @@ object ProEntitlement {
 
     val SUBSCRIPTION_PRODUCT_IDS = listOf(PRODUCT_ID_PLUS, PRODUCT_ID_PRO)
 
-    /** Maximum active (non-paused) recording duration per call on the free tier: 5 minutes. */
-    const val FREE_RECORDING_LIMIT_MS = 5 * 60 * 1000L
+    /** Maximum active (non-paused) recording duration per day on the free tier: 1 hour. */
+    const val FREE_RECORDING_LIMIT_MS = 60 * 60 * 1000L
 
-    /** Advance warning threshold shown before the free limit stops the recording: 30 seconds remaining. */
+    /** Advance warning threshold shown before the free daily limit stops the recording: 30 seconds remaining. */
     const val FREE_LIMIT_WARNING_BEFORE_MS = 30 * 1000L
 
     /** Fallback price labels displayed before Google Play returns localized subscription offers. */
     const val FALLBACK_PLUS_PRICE_LABEL = "$19.99/yr"
     const val FALLBACK_PRO_PRICE_LABEL = "$29.99/yr"
 
-    /** Free duration in whole minutes for UI display. */
-    const val FREE_RECORDING_LIMIT_MINUTES = 5
+    /** Free daily recording duration in whole hours for UI display. */
+    const val FREE_RECORDING_LIMIT_HOURS = 1
+
+    /** Free daily recording duration in whole minutes. */
+    const val FREE_RECORDING_LIMIT_MINUTES = 60
 
     /** Formats a Play Billing price and ISO-8601 billing period (e.g. "P1Y" -> "$29.99/yr"). */
     fun formatSubscriptionPrice(formattedPrice: String, billingPeriod: String?): String {

@@ -13,13 +13,15 @@ package com.kitsumed.shizucallrecorder.billing
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Tracks active (non-paused) recording duration for free-tier sessions and triggers
- * an advance warning and a clean stop callback when [limitMs] is reached.
+ * Tracks active (non-paused) recording duration for free-tier sessions against the remaining
+ * daily allowance [limitMs], triggers an advance warning and a clean stop callback when
+ * [limitMs] is reached, and reports incremental active usage deltas via [onUsageCheckpoint].
  *
- * Paused intervals do not count against the user's free allowance.
+ * Paused intervals do not count against the user's free daily allowance.
  *
  * All timing uses an injectable [clockMs] so the state machine can be unit-tested deterministically.
  */
@@ -27,13 +29,16 @@ class FreeLimitCountdownController(
     private val scope: CoroutineScope,
     private val limitMs: Long = ProEntitlement.FREE_RECORDING_LIMIT_MS,
     private val warningBeforeMs: Long = ProEntitlement.FREE_LIMIT_WARNING_BEFORE_MS,
+    private val checkpointIntervalMs: Long = 30_000L,
     private val clockMs: () -> Long = { System.currentTimeMillis() },
+    private val onUsageCheckpoint: ((deltaMs: Long) -> Unit)? = null,
     private val onWarning: (remainingSeconds: Int) -> Unit,
     private val onLimitReached: () -> Unit
 ) {
     private val lock = Any()
 
     private var activeElapsedMs: Long = 0L
+    private var flushedElapsedMs: Long = 0L
     private var runningSinceMs: Long? = null
     private var warningFired: Boolean = false
     private var limitFired: Boolean = false
@@ -41,6 +46,7 @@ class FreeLimitCountdownController(
 
     private var warningJob: Job? = null
     private var limitJob: Job? = null
+    private var checkpointJob: Job? = null
 
     /** Starts counting active recording time from zero. */
     fun start() {
@@ -51,14 +57,18 @@ class FreeLimitCountdownController(
         }
     }
 
-    /** Pauses the countdown while the recording itself is paused. */
+    /** Pauses the countdown while the recording itself is paused and flushes elapsed usage. */
     fun pause() {
-        synchronized(lock) {
+        val delta = synchronized(lock) {
             val startedAt = runningSinceMs ?: return
             val now = clockMs()
             activeElapsedMs += (now - startedAt).coerceAtLeast(0L)
             runningSinceMs = null
             cancelJobsLocked()
+            consumeUnflushedDeltaLocked()
+        }
+        if (delta > 0L) {
+            onUsageCheckpoint?.invoke(delta)
         }
     }
 
@@ -71,12 +81,27 @@ class FreeLimitCountdownController(
         }
     }
 
-    /** Cancels all pending timers permanently. */
+    /** Cancels all pending timers permanently and flushes any remaining active elapsed time. */
     fun stop() {
-        synchronized(lock) {
+        val delta = synchronized(lock) {
+            runningSinceMs?.let { startedAt ->
+                activeElapsedMs += (clockMs() - startedAt).coerceAtLeast(0L)
+            }
             stopped = true
             runningSinceMs = null
             cancelJobsLocked()
+            consumeUnflushedDeltaLocked()
+        }
+        if (delta > 0L) {
+            onUsageCheckpoint?.invoke(delta)
+        }
+    }
+
+    /** Returns the total active (non-paused) recording time elapsed in milliseconds. */
+    fun elapsedMs(): Long {
+        synchronized(lock) {
+            val runningDelta = runningSinceMs?.let { (clockMs() - it).coerceAtLeast(0L) } ?: 0L
+            return (activeElapsedMs + runningDelta).coerceAtMost(limitMs.coerceAtLeast(0L))
         }
     }
 
@@ -95,6 +120,27 @@ class FreeLimitCountdownController(
         if (remainingToLimit == 0L) {
             triggerLimitLocked()
             return
+        }
+
+        if (onUsageCheckpoint != null && checkpointIntervalMs > 0L) {
+            checkpointJob = scope.launch {
+                while (isActive) {
+                    delay(checkpointIntervalMs)
+                    val delta = synchronized(lock) {
+                        val startedAt = runningSinceMs
+                        if (stopped || startedAt == null || limitFired) {
+                            return@launch
+                        }
+                        val now = clockMs()
+                        activeElapsedMs += (now - startedAt).coerceAtLeast(0L)
+                        runningSinceMs = now
+                        consumeUnflushedDeltaLocked()
+                    }
+                    if (delta > 0L) {
+                        onUsageCheckpoint.invoke(delta)
+                    }
+                }
+            }
         }
 
         val warningThresholdMs = (limitMs - warningBeforeMs).coerceAtLeast(0L)
@@ -119,22 +165,37 @@ class FreeLimitCountdownController(
 
         limitJob = scope.launch {
             delay(remainingToLimit)
+            var delta = 0L
             val shouldFire = synchronized(lock) {
                 if (stopped || runningSinceMs == null || limitFired) {
                     false
                 } else {
+                    activeElapsedMs = limitMs.coerceAtLeast(0L)
                     limitFired = true
                     stopped = true
                     runningSinceMs = null
                     warningJob?.cancel()
                     warningJob = null
+                    checkpointJob?.cancel()
+                    checkpointJob = null
+                    delta = consumeUnflushedDeltaLocked()
                     true
                 }
             }
             if (shouldFire) {
+                if (delta > 0L) {
+                    onUsageCheckpoint?.invoke(delta)
+                }
                 onLimitReached()
             }
         }
+    }
+
+    private fun consumeUnflushedDeltaLocked(): Long {
+        val clampedTotal = activeElapsedMs.coerceIn(0L, limitMs.coerceAtLeast(0L))
+        val delta = (clampedTotal - flushedElapsedMs).coerceAtLeast(0L)
+        flushedElapsedMs += delta
+        return delta
     }
 
     private fun triggerLimitLocked() {
@@ -151,5 +212,7 @@ class FreeLimitCountdownController(
         warningJob = null
         limitJob?.cancel()
         limitJob = null
+        checkpointJob?.cancel()
+        checkpointJob = null
     }
 }

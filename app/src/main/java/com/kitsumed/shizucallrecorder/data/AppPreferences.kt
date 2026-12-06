@@ -98,6 +98,8 @@ class AppPreferences(context: Context) {
         val PRO_CACHED_PRICE: String? = null
         const val DEBUG_FORCE_PRO = false
         const val DEBUG_FORCE_TIER = "live"
+        const val FREE_DAILY_USAGE_DATE = ""
+        const val FREE_DAILY_USAGE_MS = 0L
         // --- PIN Lock Protection (Pro) ---
         const val PIN_LOCK_ENABLED = false
         val PIN_HASH: String? = null
@@ -160,6 +162,8 @@ class AppPreferences(context: Context) {
         PRO_CACHED_PRICE("pro_cached_price"),
         DEBUG_FORCE_PRO("debug_force_pro"),
         DEBUG_FORCE_TIER("debug_force_tier"),
+        FREE_DAILY_USAGE_DATE("free_daily_usage_date"),
+        FREE_DAILY_USAGE_MS("free_daily_usage_ms"),
         PIN_LOCK_ENABLED("pin_lock_enabled"),
         PIN_HASH("pin_hash"),
         PIN_SALT("pin_salt"),
@@ -566,6 +570,20 @@ class AppPreferences(context: Context) {
     fun setDebugForceTierKey(tierKey: String) {
         setString(Key.DEBUG_FORCE_TIER, tierKey)
         setBoolean(Key.DEBUG_FORCE_PRO, tierKey == "pro")
+    }
+
+    /** ISO-8601 local date (YYYY-MM-DD) for accumulated free-tier daily recording usage. */
+    fun getFreeDailyUsageDate(): String = getString(Key.FREE_DAILY_USAGE_DATE, DefaultsValue.FREE_DAILY_USAGE_DATE) ?: DefaultsValue.FREE_DAILY_USAGE_DATE
+
+    /** Accumulated active recording duration in milliseconds used on [getFreeDailyUsageDate]. */
+    fun getFreeDailyUsageMs(): Long = getLong(Key.FREE_DAILY_USAGE_MS, DefaultsValue.FREE_DAILY_USAGE_MS)
+
+    /** Atomically updates the free-tier daily usage date and accumulated active recording duration. */
+    fun setFreeDailyUsage(dateIso: String, usedMs: Long) {
+        prefs.edit {
+            putString(Key.FREE_DAILY_USAGE_DATE.id, dateIso)
+            putLong(Key.FREE_DAILY_USAGE_MS.id, usedMs.coerceAtLeast(0L))
+        }
     }
 
     // -------- PIN Lock Protection (Pro) --------

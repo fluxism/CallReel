@@ -229,7 +229,7 @@ fun ProStatusBanner(
                         Text(
                             text = stringResource(
                                 R.string.pro_banner_free_badge,
-                                ProEntitlement.FREE_RECORDING_LIMIT_MINUTES
+                                ProEntitlement.FREE_RECORDING_LIMIT_HOURS
                             ),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
@@ -247,7 +247,7 @@ fun ProStatusBanner(
                     Text(
                         text = stringResource(
                             R.string.pro_banner_upgrade_subtitle,
-                            ProEntitlement.FREE_RECORDING_LIMIT_MINUTES
+                            ProEntitlement.FREE_RECORDING_LIMIT_HOURS
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Color(0xFFC9C8EE)
@@ -477,7 +477,7 @@ fun ProUpgradeDialog(
                                 title = stringResource(R.string.pro_benefit_unlimited_title),
                                 subtitle = stringResource(
                                     R.string.pro_benefit_unlimited_desc,
-                                    ProEntitlement.FREE_RECORDING_LIMIT_MINUTES
+                                    ProEntitlement.FREE_RECORDING_LIMIT_HOURS
                                 ),
                                 tierTag = stringResource(R.string.plus_badge_short),
                                 included = true

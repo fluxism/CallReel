@@ -10,7 +10,7 @@ Everything you need to create, configure, and submit **CallReel** (`io.github.fl
 
 ### Subscription Model: Free + CallReel Plus (`$19.99/yr`) + CallReel Pro (`$29.99/yr`)
 - **Store Listing Price:** **Free** (Contains in-app purchases / subscriptions)
-- **Free Tier (`$0`):** Full audio & video call recording up to **5 minutes per call** (paused time excluded). At 4:30 a gentle toast warns 30s remain; at 5:00 the recording stops cleanly and **saves the complete 5-minute clip**, followed by a notification offering one-tap upgrade.
+- **Free Tier (`$0`):** Full audio & video call recording up to **1 hour per day** (paused time excluded; resets daily at midnight). With 30s remaining a gentle toast warns; when the daily 1-hour allowance is reached, the recording stops cleanly and **saves the complete clip**, followed by a notification offering one-tap upgrade.
 - **CallReel Plus (`callreel_plus_yearly`):** **`$19.99/yr` USD annual subscription** — unlocks **unlimited audio & video recording duration** and **Save to Google Drive** (automatic post-call backup & manual uploads).
 - **CallReel Pro (`callreel_pro_yearly`):** **`$29.99/yr` USD annual subscription** — includes everything in Plus, plus **On-Device AI Transcription** (NVIDIA Parakeet TDT 0.6B v2 via sherpa-onnx, 100% offline), **PIN Lock Protection** (enter 4-digit PIN on app start), and **VIP Priority Support**.
 - **Legacy Grandfathering (`callreel_pro_unlock`):** Existing owners of the legacy one-time Pro IAP are automatically recognized and grandfathered into **CallReel Pro**.
@@ -56,7 +56,7 @@ CallReel CANNOT record calls on its own. It requires the free, open-source Shizu
 WHAT IS SHIZUKU & WHY IS IT REQUIRED?
 Android blocks regular apps from recording both sides of a phone call. Shizuku is a free, widely trusted helper app that uses Android's built-in Wireless Debugging to safely grant CallReel the system permission needed to capture clear call audio and video — with NO root and NO PC required on Android 11+. CallReel walks you through the ~2-minute setup step by step. (Because Android resets Wireless Debugging when your phone restarts, you'll need to tap Start in Shizuku after a reboot.)
 
-Try audio & video call recording free for up to 5 minutes per call to verify everything works on your device. Upgrade to CallReel Plus ($19.99/yr) for unlimited duration and Google Drive backup, or CallReel Pro ($29.99/yr) for on-device Parakeet AI transcription, PIN lock protection, and VIP Support.
+Try audio & video call recording free for up to 1 hour per day to verify everything works on your device. Upgrade to CallReel Plus ($19.99/yr) for unlimited duration and Google Drive backup, or CallReel Pro ($29.99/yr) for on-device Parakeet AI transcription, PIN lock protection, and VIP Support.
 
 KEY FEATURES
 • Video Call Recording (Android 14+): Automatically record the screen and call audio into an H.264 MP4 file right alongside your audio file during video calls (including WhatsApp and Android Telecom apps), or start/stop video manually from the notification.
@@ -70,14 +70,14 @@ KEY FEATURES
 • Flexible Codecs & Filenames: Choose Opus, AAC, HE-AAC, or AMR-WB, and customize filename templates with date, caller name, number, direction, and app name.
 
 PLANS
-• Free ($0): Full audio & video call recording up to 5 minutes per call (paused time does not count; recordings save cleanly at the 5-minute mark).
+• Free ($0): Full audio & video call recording up to 1 hour per day (paused time does not count; resets daily; recordings save cleanly when the daily limit is reached).
 • CallReel Plus ($19.99/yr): Unlimited audio & video recording duration + Save to Google Drive backup.
 • CallReel Pro ($29.99/yr): Everything in Plus + On-device AI transcription (Parakeet) + PIN lock protection + VIP Priority Support.
 
 REQUIREMENTS
 • Shizuku app (REQUIRED — free on Google Play), started via Android Wireless Debugging. CallReel will not record without Shizuku running.
 • Android 11+ for audio recording; Android 14+ for video call recording and third-party VoIP apps.
-• Note: CallReel uses system shell APIs via Shizuku; behavior can vary across device manufacturers and future Android updates. Always test with the free 5-minute tier first.
+• Note: CallReel uses system shell APIs via Shizuku; behavior can vary across device manufacturers and future Android updates. Always test with the free 1-hour/day tier first.
 
 WHAT TO EXPECT WITH VIDEO RECORDING
 • Video capture records the visible screen at up to 1280px, 30 fps (~15 MB/min). Any apps or notifications shown during the call are included; secure windows appear black.
@@ -112,7 +112,7 @@ Call and video recording laws vary by country and jurisdiction. You may be legal
 2. **Active Recording Notification / Overlay:** Showing active call + `Record video` / `Pause` controls — caption: *"Capture Audio + H.264 Video on Android 14+"*
 3. **Audio Configuration Screen:** Showing Opus/AAC codecs & Stereo Uplink/Downlink Split — caption: *"Crystal-Clear Stereo & Bluetooth Capture"*
 4. **Auto-Record & Contact Filters:** Showing incoming/outgoing rules & contact picker — caption: *"Smart Auto-Record & Exclusion Rules"*
-5. **CallReel Plans Screen:** Showing Free 5-min, Plus (`$19.99/yr`), and Pro (`$29.99/yr`) — caption: *"Unlimited Recording, Drive Backup & On-Device Parakeet AI."*
+5. **CallReel Plans Screen:** Showing Free 1 hr/day, Plus (`$19.99/yr`), and Pro (`$29.99/yr`) — caption: *"Unlimited Recording, Drive Backup & On-Device Parakeet AI."*
 6. **100% Local Storage / Privacy:** Showing SAF folder picker & Shizuku security toggles — caption: *"100% On-Device. Zero Cloud. Zero Ads."*
 
 ---
@@ -140,7 +140,7 @@ Call and video recording laws vary by country and jurisdiction. You may be legal
 ### C. App Access (Important for Play Reviewers!)
 - Select **"All functionality is available without special access"** *(no login wall)*, OR add a **Reviewer Note** in the Publishing Overview / App Review notes:
   ```text
-  CallReel does not require an account or login. Core call recording relies on the free Shizuku app (moe.shizuku.privileged.api) running via Android Wireless Debugging so CallReel can bind Android's shell capture service without root. All onboarding screens, settings, legal disclaimer, folder selection, and the CallReel Pro Google Play Billing screen can be inspected immediately after launch. To test a recording end-to-end: install & start Shizuku, grant CallReel Shizuku access, pick a local folder, and place a test call (free tier cleanly stops and saves at 5 minutes).
+  CallReel does not require an account or login. Core call recording relies on the free Shizuku app (moe.shizuku.privileged.api) running via Android Wireless Debugging so CallReel can bind Android's shell capture service without root. All onboarding screens, settings, legal disclaimer, folder selection, and the CallReel Pro Google Play Billing screen can be inspected immediately after launch. To test a recording end-to-end: install & start Shizuku, grant CallReel Shizuku access, pick a local folder, and place a test call (free tier cleanly stops and saves at the 1-hour daily limit).
   ```
 
 ### D. Content Rating (IARC Questionnaire)
@@ -175,7 +175,7 @@ Call and video recording laws vary by country and jurisdiction. You may be legal
 #### 1. Foreground Service Permissions (`FOREGROUND_SERVICE_SPECIAL_USE` & `FOREGROUND_SERVICE_DATA_SYNC`)
 - **Use case description for `specialUse`:**
   ```text
-  CallReel runs an active foreground service strictly for the duration of an ongoing phone or VoIP call to capture call audio (and optional screen video on Android 14+) via Shizuku and write the media stream continuously to the user-selected local folder. The service starts only when a call is active, displays a persistent notification with Pause/Resume/Video controls, and terminates immediately when the call ends or the 5-minute free limit is reached.
+  CallReel runs an active foreground service strictly for the duration of an ongoing phone or VoIP call to capture call audio (and optional screen video on Android 14+) via Shizuku and write the media stream continuously to the user-selected local folder. The service starts only when a call is active, displays a persistent notification with Pause/Resume/Video controls, and terminates immediately when the call ends or the 1-hour daily free limit is reached.
   ```
 - **Demo Video Required by Play Console:** Record a 20–30 second screen recording on a real device showing:
   1. Opening CallReel and confirming Shizuku + folder setup

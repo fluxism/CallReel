@@ -9,7 +9,7 @@
 > [!IMPORTANT]
 > **Shizuku is required for CallReel to work.** CallReel cannot record calls on its own — Android blocks regular apps from capturing both sides of a phone call. **Shizuku** is a free, open-source Android helper app (available on Google Play and GitHub) that uses Android's built-in Wireless Debugging to safely grant CallReel system-level recording access with **no root and no PC required**. CallReel includes a guided step-by-step setup walkthrough on first launch.
 
-- **Free tier:** Full audio and video call recording up to **5 minutes per call** (saves cleanly at the 5-minute mark).
+- **Free tier:** Full audio and video call recording up to **1 hour per day** (resets daily; recordings save cleanly when the daily limit is reached).
 - **CallReel Plus ($19.99/yr):** Annual Google Play subscription unlocking **unlimited call & video duration** plus **Save to Google Drive** (automatic post-call and manual backup).
 - **CallReel Pro ($29.99/yr):** Everything in Plus, plus **On-Device AI Transcription** (NVIDIA Parakeet TDT 0.6B v2 via sherpa-onnx, 100% offline), **PIN Lock Protection**, and **VIP Priority Support**. *(Existing legacy one-time Pro owners remain grandfathered into Pro.)*
 

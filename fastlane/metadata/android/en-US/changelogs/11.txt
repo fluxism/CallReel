@@ -1,0 +1,2 @@
+- Expanded the free tier recording allowance from 5 minutes per call to 1 hour per day (resets daily; paused time excluded)
+- Recordings save cleanly when the daily free allowance is reached

@@ -309,7 +309,7 @@ fun HomeScreen(
                             text = when (proState.tier) {
                                 SubscriptionTier.PRO -> stringResource(R.string.pro_badge_short)
                                 SubscriptionTier.PLUS -> stringResource(R.string.plus_badge_short)
-                                SubscriptionTier.FREE -> stringResource(R.string.pro_free_badge_short, ProEntitlement.FREE_RECORDING_LIMIT_MINUTES)
+                                SubscriptionTier.FREE -> stringResource(R.string.pro_free_badge_short, ProEntitlement.FREE_RECORDING_LIMIT_HOURS)
                             },
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,

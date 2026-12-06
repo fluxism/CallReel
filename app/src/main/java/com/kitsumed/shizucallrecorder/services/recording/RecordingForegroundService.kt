@@ -14,12 +14,14 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import android.telecom.TelecomManager
 import androidx.core.content.IntentCompat
 import androidx.documentfile.provider.DocumentFile
 import com.kitsumed.shizucallrecorder.IShellService
 import com.kitsumed.shizucallrecorder.R
 import com.kitsumed.shizucallrecorder.billing.BillingManager
+import com.kitsumed.shizucallrecorder.billing.FreeDailyQuotaTracker
 import com.kitsumed.shizucallrecorder.billing.FreeLimitCountdownController
 import com.kitsumed.shizucallrecorder.billing.ProEntitlement
 import com.kitsumed.shizucallrecorder.data.AppPreferences
@@ -119,7 +121,10 @@ class RecordingForegroundService : Service() {
     /** In-flight asynchronous start of the isolated video recording, if any. */
     private var videoStartJob: Job? = null
 
-    /** Enforces the 5-minute per-call limit on the free tier; null when CallReel Pro is unlocked. */
+    /** Tracks cumulative daily active recording duration for free-tier users. */
+    private lateinit var freeDailyQuotaTracker: FreeDailyQuotaTracker
+
+    /** Enforces the 1-hour daily limit on the free tier; null when CallReel Plus or Pro is unlocked. */
     private var freeLimitController: FreeLimitCountdownController? = null
 
     /** IPC stub to the privileged ShellService running in the shell process. */
@@ -145,6 +150,7 @@ class RecordingForegroundService : Service() {
         overlayController = RecordingOverlayController(this)
 
         appPreferences = AppPreferences(this)
+        freeDailyQuotaTracker = FreeDailyQuotaTracker.fromPreferences(appPreferences)
         recordingPlanResolver = RecordingPlanResolver(this)
         cameraUseDetector = CameraUseDetector(this) { requestVideo(VideoTrigger.CAMERA) }
 
@@ -227,6 +233,17 @@ class RecordingForegroundService : Service() {
                     notificationHelper.showErrorNotification(getString(R.string.recording_unexpected_error))
                     stopRecordingSessionAndService()
                     return START_NOT_STICKY // We won't reach this anyway.
+                }
+
+                // Enforce the 1-hour daily free limit before binding Shizuku or creating a file.
+                if (!BillingManager.getInstance(applicationContext).hasPlusAccess() && freeDailyQuotaTracker.isLimitExhaustedToday()) {
+                    AppLogger.i("Free tier daily recording limit (${ProEntitlement.FREE_RECORDING_LIMIT_HOURS}h/day) already exhausted. Skipping recording start.")
+                    notificationHelper.showToast(
+                        getString(R.string.pro_free_limit_exhausted_toast, ProEntitlement.FREE_RECORDING_LIMIT_HOURS)
+                    )
+                    notificationHelper.showFreeLimitReachedNotification(recordingSaved = false)
+                    stopRecordingSessionAndService()
+                    return START_NOT_STICKY
                 }
 
                 _serviceState.update { RecordingServiceState.Starting(currentMeta) }
@@ -377,6 +394,15 @@ class RecordingForegroundService : Service() {
             return
         }
 
+        val hasPlusAccess = BillingManager.getInstance(applicationContext).hasPlusAccess()
+        val remainingDailyMs = if (!hasPlusAccess) freeDailyQuotaTracker.remainingTodayMs() else Long.MAX_VALUE
+        if (!hasPlusAccess && remainingDailyMs <= 0L) {
+            AppLogger.i("Free tier daily recording limit (${ProEntitlement.FREE_RECORDING_LIMIT_HOURS}h/day) exhausted before session start.")
+            notificationHelper.showFreeLimitReachedNotification(recordingSaved = false)
+            stopRecordingSessionAndService()
+            return
+        }
+
         val plan = recordingPlanResolver.resolve(metadata)
 
         AppLogger.i("Resolved final recording plan: $plan")
@@ -414,21 +440,26 @@ class RecordingForegroundService : Service() {
 
         AppLogger.i("The recording session has been started successfully. Service state updated to Active.")
 
-        // Enforce the 5-minute active recording limit for free-tier users (lifted on Plus & Pro).
+        // Enforce the 1-hour daily active recording limit for free-tier users (lifted on Plus & Pro).
         freeLimitController?.stop()
-        freeLimitController = if (!BillingManager.getInstance(applicationContext).hasPlusAccess()) {
-            AppLogger.i("Free tier active: enforcing ${ProEntitlement.FREE_RECORDING_LIMIT_MINUTES}-minute recording limit for this call.")
+        freeLimitController = if (!hasPlusAccess) {
+            AppLogger.i("Free tier active: enforcing remaining daily allowance (${remainingDailyMs / 1000L}s of ${ProEntitlement.FREE_RECORDING_LIMIT_HOURS}h/day).")
             FreeLimitCountdownController(
                 scope = serviceScope,
+                limitMs = remainingDailyMs,
+                clockMs = { SystemClock.elapsedRealtime() },
+                onUsageCheckpoint = { deltaMs ->
+                    freeDailyQuotaTracker.recordUsage(deltaMs)
+                },
                 onWarning = { remainingSeconds ->
-                    AppLogger.i("Free recording limit warning: ${remainingSeconds}s remaining.")
+                    AppLogger.i("Free daily recording limit warning: ${remainingSeconds}s remaining today.")
                     notificationHelper.showToast(
                         getString(R.string.pro_free_limit_warning_toast, remainingSeconds)
                     )
                 },
                 onLimitReached = {
-                    AppLogger.i("Free recording limit (${ProEntitlement.FREE_RECORDING_LIMIT_MINUTES}m) reached. Saving recording and stopping session.")
-                    notificationHelper.showFreeLimitReachedNotification()
+                    AppLogger.i("Free daily recording limit (${ProEntitlement.FREE_RECORDING_LIMIT_HOURS}h/day) reached. Saving recording and stopping session.")
+                    notificationHelper.showFreeLimitReachedNotification(recordingSaved = true)
                     stopRecordingSessionAndService()
                 }
             ).also { it.start() }

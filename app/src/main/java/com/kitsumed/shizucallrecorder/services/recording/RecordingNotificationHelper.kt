@@ -394,10 +394,10 @@ class RecordingNotificationHelper(private val context: Context) {
     }
 
     /**
-     * Notifies free-tier users when a recording cleanly stopped at the 5-minute cap, confirming
-     * the clip was saved and offering one-tap access to unlock CallReel Pro.
+     * Notifies free-tier users when the 1-hour daily recording cap is reached, confirming
+     * whether an active clip was saved and offering one-tap access to upgrade to Plus or Pro.
      */
-    fun showFreeLimitReachedNotification() {
+    fun showFreeLimitReachedNotification(recordingSaved: Boolean = true) {
         val openProIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(MainActivity.EXTRA_OPEN_PRO_UPGRADE, true)
@@ -409,8 +409,18 @@ class RecordingNotificationHelper(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val title = context.getString(R.string.pro_free_limit_notification_title, ProEntitlement.FREE_RECORDING_LIMIT_MINUTES)
-        val body = context.getString(R.string.pro_free_limit_notification_body, ProEntitlement.FREE_RECORDING_LIMIT_MINUTES)
+        val title = context.getString(
+            R.string.pro_free_limit_notification_title,
+            ProEntitlement.FREE_RECORDING_LIMIT_HOURS
+        )
+        val body = context.getString(
+            if (recordingSaved) {
+                R.string.pro_free_limit_notification_body
+            } else {
+                R.string.pro_free_limit_exhausted_notification_body
+            },
+            ProEntitlement.FREE_RECORDING_LIMIT_HOURS
+        )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID_PRO_LIMIT)
             .setSmallIcon(R.drawable.ic_mic)

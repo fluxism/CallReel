@@ -342,16 +342,16 @@
     <!-- CallReel Plus & Pro Subscriptions -->
     <string name="pro_badge_short">PRO</string>
     <string name="plus_badge_short">PLUS</string>
-    <string name="pro_free_badge_short">FREE · %1$d MIN</string>
+    <string name="pro_free_badge_short">FREE · %1$d HR/DAY</string>
     <string name="pro_pill_label">CALLREEL PLANS</string>
     <string name="pro_banner_active_title">CallReel Pro Active</string>
     <string name="pro_banner_active_subtitle">Unlimited recording, Google Drive backup, Parakeet AI transcription, PIN lock &amp; VIP Support.</string>
     <string name="plus_banner_active_title">CallReel Plus Active</string>
     <string name="plus_banner_active_subtitle">Unlimited recording &amp; Google Drive backup unlocked. Upgrade to Pro for Parakeet AI transcription, PIN lock &amp; VIP Support.</string>
     <string name="plus_banner_upgrade_to_pro_button">Upgrade to Pro — %1$s</string>
-    <string name="pro_banner_free_badge">FREE VERSION · %1$d MIN / CALL</string>
+    <string name="pro_banner_free_badge">FREE VERSION · %1$d HR / DAY</string>
     <string name="pro_banner_upgrade_title">Upgrade to Plus or Pro</string>
-    <string name="pro_banner_upgrade_subtitle">Free recordings stop cleanly at %1$d minutes. Subscribe to Plus for unlimited calls &amp; Drive backup, or Pro for AI transcription, PIN lock &amp; VIP Support.</string>
+    <string name="pro_banner_upgrade_subtitle">Free tier includes %1$d hour of recording per day (resets daily). Subscribe to Plus for unlimited calls &amp; Drive backup, or Pro for AI transcription, PIN lock &amp; VIP Support.</string>
     <string name="pro_unlock_button_with_price">Subscribe to CallReel Pro — %1$s</string>
     <string name="plus_unlock_button_with_price">Subscribe to CallReel Plus — %1$s</string>
     <string name="pro_view_plans_button">View Plans (from %1$s)</string>
@@ -367,7 +367,7 @@
     <string name="plan_current_badge">CURRENT PLAN</string>
     <string name="plan_included_label">Included</string>
     <string name="pro_benefit_unlimited_title">Unlimited Call &amp; Video Duration</string>
-    <string name="pro_benefit_unlimited_desc">Remove the %1$d-minute per-call limit on both audio and video call recordings.</string>
+    <string name="pro_benefit_unlimited_desc">Remove the %1$d-hour daily limit on both audio and video call recordings.</string>
     <string name="pro_benefit_drive_title">Save to Google Drive</string>
     <string name="pro_benefit_drive_desc">Automatically back up finished calls or upload any recording to your own Google Drive folder.</string>
     <string name="pro_benefit_transcription_title">On-Device AI Transcription (Parakeet)</string>
@@ -388,9 +388,11 @@
     <string name="pro_feedback_nothing_to_restore">No active CallReel subscription was found on this Google Account.</string>
     <string name="pro_feedback_store_unavailable">Google Play Billing is unavailable right now. Make sure you are signed into Google Play and connected to the internet.</string>
     <string name="pro_feedback_error">Could not complete the subscription right now. Please try again shortly.</string>
-    <string name="pro_free_limit_warning_toast">Free limit: %1$d seconds remaining in this recording.</string>
-    <string name="pro_free_limit_notification_title">%1$d-minute free limit reached</string>
-    <string name="pro_free_limit_notification_body">Your %1$d-minute recording was saved. Tap to upgrade to CallReel Plus or Pro for unlimited calls.</string>
+    <string name="pro_free_limit_warning_toast">Free daily limit: %1$d seconds remaining today.</string>
+    <string name="pro_free_limit_exhausted_toast">Daily %1$d-hour free recording limit reached. Resets tomorrow.</string>
+    <string name="pro_free_limit_notification_title">%1$d-hour daily free limit reached</string>
+    <string name="pro_free_limit_notification_body">Your recording was saved and your %1$d-hour daily free allowance is used for today. Resets tomorrow — tap to upgrade to Plus or Pro for unlimited calls.</string>
+    <string name="pro_free_limit_exhausted_notification_body">You\'ve used your %1$d-hour free recording allowance for today. Resets tomorrow — tap to upgrade to Plus or Pro for unlimited calls.</string>
     <string name="settings_debug_force_tier">Simulate Subscription Tier (debug)</string>
     <string name="settings_debug_tier_live">Live (Google Play)</string>
     <string name="settings_debug_tier_free">Force Free</string>

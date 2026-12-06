@@ -113,4 +113,74 @@ class FreeLimitCountdownControllerTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun reportsUsageDeltasOnPauseAndStopWithoutDoubleCounting() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            var fakeNow = 10_000L
+            var totalReportedMs = 0L
+
+            val controller = FreeLimitCountdownController(
+                scope = scope,
+                limitMs = 60_000L,
+                warningBeforeMs = 5_000L,
+                checkpointIntervalMs = 0L,
+                clockMs = { fakeNow },
+                onUsageCheckpoint = { delta -> totalReportedMs += delta },
+                onWarning = {},
+                onLimitReached = {}
+            )
+
+            controller.start()
+            fakeNow += 12_000L
+            controller.pause()
+            assertEquals(12_000L, totalReportedMs)
+
+            // Paused time must not be counted.
+            fakeNow += 30_000L
+            controller.resume()
+            fakeNow += 8_000L
+            controller.stop()
+
+            assertEquals(20_000L, totalReportedMs)
+            assertEquals(20_000L, controller.elapsedMs())
+
+            // Calling stop() again must not double-count.
+            controller.stop()
+            assertEquals(20_000L, totalReportedMs)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun limitReachedFlushesExactLimitWithoutDoubleCountingOnSubsequentStop() {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            val limitLatch = CountDownLatch(1)
+            var totalReportedMs = 0L
+            lateinit var controller: FreeLimitCountdownController
+
+            controller = FreeLimitCountdownController(
+                scope = scope,
+                limitMs = 150L,
+                warningBeforeMs = 50L,
+                checkpointIntervalMs = 0L,
+                onUsageCheckpoint = { delta -> totalReportedMs += delta },
+                onWarning = {},
+                onLimitReached = {
+                    // Simulate RecordingForegroundService calling stop() inside onLimitReached.
+                    controller.stop()
+                    limitLatch.countDown()
+                }
+            )
+
+            controller.start()
+            assertTrue("Expected limit callback", limitLatch.await(1, TimeUnit.SECONDS))
+            assertEquals(150L, totalReportedMs)
+        } finally {
+            scope.cancel()
+        }
+    }
 }

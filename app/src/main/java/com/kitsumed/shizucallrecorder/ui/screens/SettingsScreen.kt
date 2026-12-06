@@ -323,7 +323,7 @@ fun SettingsContent(
                                 SubscriptionTier.PLUS -> stringResource(R.string.plus_badge_short)
                                 SubscriptionTier.FREE -> stringResource(
                                     R.string.pro_free_badge_short,
-                                    ProEntitlement.FREE_RECORDING_LIMIT_MINUTES
+                                    ProEntitlement.FREE_RECORDING_LIMIT_HOURS
                                 )
                             },
                             style = MaterialTheme.typography.labelSmall,
