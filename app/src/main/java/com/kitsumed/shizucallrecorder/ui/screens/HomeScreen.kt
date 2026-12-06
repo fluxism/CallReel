@@ -73,8 +73,11 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -123,7 +126,9 @@ import com.kitsumed.shizucallrecorder.billing.SubscriptionTier
 import com.kitsumed.shizucallrecorder.data.AppPreferences
 import com.kitsumed.shizucallrecorder.data.recordings.RecordingFileNameParser
 import com.kitsumed.shizucallrecorder.data.recordings.RecordingItem
+import com.kitsumed.shizucallrecorder.integrations.shizuku.ShizukuConnectionManager
 import com.kitsumed.shizucallrecorder.playback.PlaybackState
+import com.kitsumed.shizucallrecorder.system.openShizukuManager
 import com.kitsumed.shizucallrecorder.transcription.TranscriptionManager
 import com.kitsumed.shizucallrecorder.ui.common.CallReelLogoMark
 import com.kitsumed.shizucallrecorder.ui.viewmodels.HomeViewModel
@@ -173,6 +178,11 @@ fun HomeScreen(
     var transcribingItem by remember { mutableStateOf<RecordingItem?>(null) }
     var pendingDeleteItem by remember { mutableStateOf<RecordingItem?>(null) }
     var pendingRenameItem by remember { mutableStateOf<RecordingItem?>(null) }
+    var shizukuInstalled by remember { mutableStateOf(ShizukuConnectionManager.isInstalled(context)) }
+    var shizukuAvailable by remember { mutableStateOf(ShizukuConnectionManager.isAvailable()) }
+    val showShizukuAlert = !shizukuInstalled || (
+        !shizukuAvailable && (!preferences.isShizukuAutoManageEnabled() || preferences.getShizukuAuthKey().isBlank())
+    )
 
     fun openUpgradeModal(preferredTier: SubscriptionTier) {
         billingManager.clearFeedback()
@@ -193,6 +203,8 @@ fun HomeScreen(
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refreshRecordings()
+        shizukuInstalled = ShizukuConnectionManager.isInstalled(context)
+        shizukuAvailable = ShizukuConnectionManager.isAvailable()
     }
 
     LaunchedEffect(openProUpgradeRequested) {
@@ -367,6 +379,66 @@ fun HomeScreen(
                         .padding(horizontal = 20.dp, vertical = 4.dp)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
+            }
+
+            // Show an unmistakable alert banner if Shizuku is missing or stopped.
+            if (showShizukuAlert) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.78f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (!shizukuInstalled) R.string.home_shizuku_alert_not_installed_title
+                                    else R.string.home_shizuku_alert_not_running_title
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.home_shizuku_alert_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        Button(
+                            onClick = { context.openShizukuManager() },
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (!shizukuInstalled) R.string.permission_shizuku_install
+                                    else R.string.permission_shizuku_open
+                                ),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
             }
 
             // Record calls quick toggle card

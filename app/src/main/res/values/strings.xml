@@ -53,6 +53,8 @@
 
     <!-- Disclaimer Screen -->
     <string name="disclaimer_title">Welcome to CallReel</string>
+    <string name="disclaimer_shizuku_notice_title">Requires the free Shizuku app</string>
+    <string name="disclaimer_shizuku_notice_body">CallReel cannot record calls on its own. It requires Shizuku — a free, open-source helper app that uses Android Wireless Debugging to safely unlock call recording without rooting your phone. We\'ll walk you through setup on the next screen.</string>
     <string name="disclaimer_wiki_link_KEYWORD">Wiki</string>
     <string name="disclaimer_introduction">Please open and read the setup instructions on our Wiki before proceeding. Then, read the disclaimer below.</string>
     <string name="disclaimer_body" translatable="false">
@@ -119,7 +121,7 @@
 
     <!-- Permissions Screen -->
     <string name="permissions_title">Permissions Setup</string>
-    <string name="permissions_intro">We need a few permissions to start recoding. Tap "Grant Access" and approve each item.</string>
+    <string name="permissions_intro">CallReel requires the free Shizuku app to record calls without root. Follow the steps below and tap \"Grant Access\" to approve each item.</string>
     <string name="permissions_grant_access">Grant Access</string>
     <string name="permissions_status_granted">Granted</string>
     <string name="permissions_status_required">Required</string>
@@ -158,8 +160,11 @@
     <string name="permission_shizuku_open">Open Shizuku</string>
 
     <!-- Shizuku Setup Walkthrough -->
-    <string name="shizuku_setup_why_title">Why is Shizuku required?</string>
-    <string name="shizuku_setup_why_body">Android blocks normal apps from recording both sides of a phone call. Shizuku is a free, open-source helper app that safely gives CallReel the system permission it needs without rooting your phone.</string>
+    <string name="shizuku_setup_why_title">What is Shizuku &amp; why is it required?</string>
+    <string name="shizuku_setup_why_body">CallReel cannot record calls without Shizuku. Android blocks normal apps from capturing both sides of a phone call. Shizuku is a free, trusted helper app that uses Android\'s built-in Wireless Debugging to safely grant CallReel system-level recording access — no root and no PC required. (After a phone reboot, open Shizuku and tap Start.)</string>
+    <string name="home_shizuku_alert_not_installed_title">Shizuku is required to record calls</string>
+    <string name="home_shizuku_alert_not_running_title">Shizuku is not running</string>
+    <string name="home_shizuku_alert_body">CallReel needs the free Shizuku helper app running in order to capture call audio and video without root.</string>
     <string name="shizuku_setup_get_play_store">Get Shizuku on Google Play</string>
     <string name="shizuku_setup_get_github">No Google Play? Download from GitHub</string>
     <string name="shizuku_setup_steps_title">How to set up Shizuku</string>

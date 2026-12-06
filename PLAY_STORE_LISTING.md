@@ -43,14 +43,18 @@ Create **two** auto-renewing annual subscriptions with these **exact** Product I
 | **Category** | **Tools** *(or Communication — Tools faces fewer Dialer-role checks)* |
 | **Tags** *(pick up to 5)* | `Audio`, `Video`, `Productivity`, `Utilities`, `Privacy` |
 
-### Short Description *(74 / 80 characters)*
+### Short Description *(77 / 80 characters)*
 ```text
-Record phone calls & video calls on Android without root. Free 5 min/call.
+Record phone & video calls on Android without root. Requires free Shizuku app
 ```
 
-### Full Description *(~2,450 / 4,000 characters)*
+### Full Description *(~3,050 / 4,000 characters)*
 ```text
-Record both sides of phone calls — and full video of video calls — on a non-rooted Android phone. Powered by Shizuku, privacy-first, with zero ads.
+IMPORTANT — REQUIRES SHIZUKU (FREE APP):
+CallReel CANNOT record calls on its own. It requires the free, open-source Shizuku app (available on Google Play) to be installed and running on your phone.
+
+WHAT IS SHIZUKU & WHY IS IT REQUIRED?
+Android blocks regular apps from recording both sides of a phone call. Shizuku is a free, widely trusted helper app that uses Android's built-in Wireless Debugging to safely grant CallReel the system permission needed to capture clear call audio and video — with NO root and NO PC required on Android 11+. CallReel walks you through the ~2-minute setup step by step. (Because Android resets Wireless Debugging when your phone restarts, you'll need to tap Start in Shizuku after a reboot.)
 
 Try audio & video call recording free for up to 5 minutes per call to verify everything works on your device. Upgrade to CallReel Plus ($19.99/yr) for unlimited duration and Google Drive backup, or CallReel Pro ($29.99/yr) for on-device Parakeet AI transcription, PIN lock protection, and VIP Support.
 
@@ -71,7 +75,7 @@ PLANS
 • CallReel Pro ($29.99/yr): Everything in Plus + On-device AI transcription (Parakeet) + PIN lock protection + VIP Priority Support.
 
 REQUIREMENTS
-• Shizuku app (available free on Google Play) started via Android Wireless Debugging — no root or PC required on Android 11+.
+• Shizuku app (REQUIRED — free on Google Play), started via Android Wireless Debugging. CallReel will not record without Shizuku running.
 • Android 11+ for audio recording; Android 14+ for video call recording and third-party VoIP apps.
 • Note: CallReel uses system shell APIs via Shizuku; behavior can vary across device manufacturers and future Android updates. Always test with the free 5-minute tier first.
 

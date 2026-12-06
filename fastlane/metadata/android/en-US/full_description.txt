@@ -1,16 +1,19 @@
-<b>CallReel</b> records your phone calls, and the video of your video calls, on a non-rooted phone. It is free and open source, has no ads and collects nothing.
+<b>IMPORTANT — REQUIRES SHIZUKU (FREE APP):</b>
+CallReel <b>cannot record calls on its own</b>. It requires the free, open-source <b>Shizuku</b> app (available on Google Play and GitHub) to be installed and running on your phone.
 
-<p><b>This app is a fork.</b> It is a modified version of another open source call recorder. The original project and its author are credited, with a link, in the app (Settings, About) and in the README of the source repository. CallReel is not the original app and is not affiliated with or endorsed by its author.</p>
+<p><b>What is Shizuku &amp; why is it required?</b><br>
+Android blocks regular apps from recording both sides of a phone call. <b>Shizuku</b> is a free, widely trusted Android helper app that uses Android's built-in <i>Wireless Debugging</i> feature to safely grant CallReel the system permission needed to capture call audio and video — <b>with no root and no PC required</b> on Android 11+. Setup takes about 2 minutes using CallReel's built-in step-by-step guide. (Note: Android resets Wireless Debugging after a reboot, so tap Start in Shizuku after restarting your phone.)</p>
+
+<p><b>CallReel</b> records both sides of phone calls, and the video of video calls (Android 14+), on a non-rooted Android phone. Try it free for up to 5 minutes per call to verify it works on your device.</p>
 
 <p><b>Features</b></p>
-<ul><li><b>Video call recording</b> (Android 14+): when a recorded call is a video call, the screen is recorded with the call audio into an MP4 file next to the audio file<ul><li>Starts by itself for video calls, or from a button on the notification</li><li>Works with apps that use Android Telecom, such as WhatsApp</li><li>Off by default</li></ul></li><li>Records <b>both sides of phone calls</b> (incoming and outgoing), also with Bluetooth or a headset</li><li><b>Separate uplink and downlink audio</b> inside a stereo recording</li><li><b>Security</b> toggles that start Shizuku only when it is needed</li><li><b>Automatic call recording</b> with exclusion rules: anonymous calls, specific contacts, all contacts</li><li>Several codecs: <b>Opus</b>, <b>AAC</b>, <b>HE-AAC-v1</b> and more</li><li>Runs only when a call happens, with no persistent background process</li></ul>
+<ul><li><b>Video call recording</b> (Android 14+): records the screen and call audio into an H.264 MP4 file alongside your audio recording (works with WhatsApp and Android Telecom apps)</li><li><b>Crystal-clear both-sides audio</b> (incoming &amp; outgoing), including over Bluetooth or a headset, with optional stereo uplink/downlink channel splitting</li><li><b>Built-in waveform audio player &amp; video player</b> with search, rename, and sharing</li><li><b>Save to Google Drive (CallReel Plus — $19.99/yr):</b> unlimited recording length plus automatic post-call &amp; manual backup to your own Google Drive</li><li><b>On-device AI transcription (CallReel Pro — $29.99/yr):</b> private, offline call transcription using NVIDIA Parakeet TDT 0.6B</li><li><b>PIN lock protection &amp; VIP Support (CallReel Pro):</b> 4-digit PIN required to open CallReel, plus direct priority support</li><li><b>Automatic call recording</b> with contact and anonymous-caller exclusion rules</li></ul>
 
 <p><b>Requirements</b></p>
-<ul><li><b>Android 11</b> or newer for audio. <b>Android 14</b> or newer for video and for third-party apps</li><li><a href="https://github.com/thedjchi/Shizuku">Shizuku</a></li></ul>
+<ul><li><b>Shizuku</b> (free app, required for CallReel to function)</li><li><b>Android 11+</b> for audio call recording; <b>Android 14+</b> for video call recording and third-party VoIP apps</li></ul>
 
-<p><b>Good to know</b></p>
-<ul><li>Video recording records the whole screen, exactly as you see it, including other apps you open during the call</li><li>The app uses hidden Android APIs through Shizuku. It can break with a new Android release or on some devices</li><li>Setup instructions are in the <a href="https://github.com/fluxism/CallReel/blob/main/docs/SUPPORT.md">documentation</a></li></ul>
+<p><b>Open Source &amp; Fork Notice</b></p>
+<p>CallReel is an independent open-source fork licensed under GNU GPL v3.0. Full original project attribution and documentation are available inside the app (Settings → About) and at <a href="https://github.com/fluxism/CallReel">github.com/fluxism/CallReel</a>.</p>
 
-<p><b>Disclaimer</b></p>
-<p><b>Recording phone calls and video calls may be subject to complex and varying laws in different countries and jurisdictions.</b> For example, you may need to <b>ensure you have consent</b> from all parties before recording. The <b>developers and contributors are not responsible</b> for any misuse or legal consequences arising from the use of this application.</p>
-<p>If you are legally required to inform or ask someone for consent before recording, the application <b>does not handle this for you</b>. In some cases, certain features, like automatic call recording, may not be legally allowed. It is your responsibility to comply with applicable laws. <b>This is not legal advice.</b></p>
+<p><b>Legal Disclaimer</b></p>
+<p>Call and video recording laws vary by jurisdiction. You may be legally required to obtain consent from all parties before recording. CallReel does not notify callers or request consent for you; you are solely responsible for complying with applicable laws.</p>
