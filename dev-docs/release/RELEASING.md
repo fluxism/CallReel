@@ -39,9 +39,29 @@ git config remote.upstream.tagOpt --no-tags
 1. Update `versionCode` and `versionName` in `app/build.gradle.kts`. Keep them hard-coded: F-Droid reads them from that file.
 2. Add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
 3. Merge to `main`.
-4. Run the **Build App** workflow with release type **Release**. It builds and signs `CallReel-<versionName>.apk`, attests it, and creates a **draft** release named `v<versionName>`, pinned to the commit that was built.
-5. Review the draft release and publish it. Publishing creates the tag.
+4. Run the **Build App** workflow with release type **Release**. It builds and signs `CallReel-<versionName>.apk` and `CallReel-<versionName>.aab`, attests them, and creates a **draft** release named `v<versionName>`, pinned to the commit that was built.
+5. Review the draft release and publish it. Publishing creates the tag and triggers **Deploy to Google Play Store** automatically (once `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` is configured).
 6. F-Droid and IzzyOnDroid pick up the new tag and APK by themselves once the app is listed.
+
+## Google Play Store (Automated Deployment)
+
+`.github/workflows/deploy-play-store.yml` builds the signed `.aab` and R8 `mapping.txt`, stages localized release notes from `fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt`, and uploads to Google Play Console via `r0adkll/upload-google-play`.
+
+### One-time Play Console setup
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), enable the **Google Play Android Developer API**, create a Service Account, and download its JSON key.
+2. In **Google Play Console → Users and permissions**, invite the service account email and grant **Release to testing tracks** (and **Release apps to production** when ready for production).
+3. Add the JSON key as a repository secret:
+   ```sh
+   gh secret set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON -R fluxism/CallReel < play-service-account.json
+   ```
+4. *(Optional)* While the app is in testing or still a draft in Play Console, set repository variables (**Settings → Secrets and variables → Actions → Variables**) to override the defaults used when a GitHub release is published:
+   - `PLAY_STORE_RELEASE_TRACK`: e.g. `internal` or `beta` (default: `production`)
+   - `PLAY_STORE_RELEASE_STATUS`: e.g. `draft` (default: `completed`)
+
+### Manual deployment
+
+Run **Actions → Deploy to Google Play Store → Run workflow** to deploy any branch/tag directly to `internal`, `alpha`, `beta`, or `production` with status `completed`, `draft`, `inProgress`, or `halted`.
 
 To check a downloaded APK:
 

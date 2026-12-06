@@ -1,0 +1,315 @@
+# Deploy to Google Play Store Workflow
+# Runs unit tests, builds the signed Play Store AAB + R8 mapping file, stages localized
+# release notes from fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt,
+# and uploads the release to Google Play Console via the Google Play Developer API.
+#
+# Triggers:
+#   - Manual dispatch (workflow_dispatch): choose track, status, and optional rollout fraction
+#   - Publishing a GitHub release (release: published):
+#       - Pre-releases -> internal track (completed)
+#       - Full releases -> vars.PLAY_STORE_RELEASE_TRACK (default: production)
+#                          with vars.PLAY_STORE_RELEASE_STATUS (default: completed)
+#
+# Required Repository Secrets:
+#   - SIGNING_KEYSTORE: Base64-encoded JKS upload keystore
+#   - SIGNING_KEYSTORE_PASSWORD: Keystore password
+#   - SIGNING_KEY_ALIAS: Key alias (e.g., "callreel")
+#   - SIGNING_KEY_PASSWORD: Key password
+#   - GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: Raw JSON key for a Google Cloud service account
+#       granted "Release to testing tracks" / "Release apps to production" in Play Console
+#
+# Optional Repository Variables (for automatic deploys on GitHub release publish):
+#   - PLAY_STORE_RELEASE_TRACK: Default track for published releases (default: production)
+#   - PLAY_STORE_RELEASE_STATUS: Default status for published releases (default: completed;
+#       set to "draft" while the app is still a draft in Play Console)
+
+name: Deploy to Google Play Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Google Play track'
+        required: true
+        type: choice
+        default: 'internal'
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+      status:
+        description: 'Release status (use draft for initial Play Console submission or manual rollout)'
+        required: true
+        type: choice
+        default: 'completed'
+        options:
+          - completed
+          - draft
+          - inProgress
+          - halted
+      user_fraction:
+        description: 'Staged rollout fraction between 0 and 1 exclusive (e.g., 0.1 for 10%; required only for inProgress/halted)'
+        required: false
+        type: string
+        default: ''
+      changes_not_sent_for_review:
+        description: 'Stage changes in Play Console without immediately sending for review'
+        required: false
+        type: boolean
+        default: false
+  release:
+    types:
+      - published
+
+# Do not cancel an in-flight Play Store upload edit mid-commit
+concurrency:
+  group: deploy-play-store-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build & Deploy AAB to Play Store
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Resolve Deployment Configuration & Validate Inputs
+        id: config
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          IS_PRERELEASE: ${{ github.event.release.prerelease || false }}
+          INPUT_TRACK: ${{ inputs.track }}
+          INPUT_STATUS: ${{ inputs.status }}
+          INPUT_USER_FRACTION: ${{ inputs.user_fraction }}
+          INPUT_CHANGES_NOT_SENT: ${{ inputs.changes_not_sent_for_review }}
+          VAR_TRACK: ${{ vars.PLAY_STORE_RELEASE_TRACK }}
+          VAR_STATUS: ${{ vars.PLAY_STORE_RELEASE_STATUS }}
+          HAS_PLAY_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON != '' }}
+          HAS_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE != '' }}
+          HAS_KEYSTORE_PW: ${{ secrets.SIGNING_KEYSTORE_PASSWORD != '' }}
+          HAS_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS != '' }}
+          HAS_KEY_PW: ${{ secrets.SIGNING_KEY_PASSWORD != '' }}
+        run: |
+          set -euo pipefail
+
+          # Fail fast if required secrets are missing
+          missing=()
+          [ "$HAS_PLAY_JSON" = "true" ] || missing+=("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON")
+          [ "$HAS_KEYSTORE" = "true" ] || missing+=("SIGNING_KEYSTORE")
+          [ "$HAS_KEYSTORE_PW" = "true" ] || missing+=("SIGNING_KEYSTORE_PASSWORD")
+          [ "$HAS_KEY_ALIAS" = "true" ] || missing+=("SIGNING_KEY_ALIAS")
+          [ "$HAS_KEY_PW" = "true" ] || missing+=("SIGNING_KEY_PASSWORD")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing required repository secret(s): ${missing[*]}"
+            exit 1
+          fi
+
+          if [ "$EVENT_NAME" = "release" ]; then
+            if [ "$IS_PRERELEASE" = "true" ]; then
+              TRACK="internal"
+              STATUS="${VAR_STATUS:-completed}"
+            else
+              TRACK="${VAR_TRACK:-production}"
+              STATUS="${VAR_STATUS:-completed}"
+            fi
+            USER_FRACTION=""
+            CHANGES_NOT_SENT="false"
+          else
+            TRACK="$INPUT_TRACK"
+            STATUS="$INPUT_STATUS"
+            USER_FRACTION="$INPUT_USER_FRACTION"
+            CHANGES_NOT_SENT="${INPUT_CHANGES_NOT_SENT:-false}"
+          fi
+
+          # Validate status and user_fraction pairing before spending time building
+          case "$STATUS" in
+            completed|draft)
+              if [ -n "$USER_FRACTION" ]; then
+                echo "::error::user_fraction must be empty when status is '$STATUS' (got '$USER_FRACTION')."
+                exit 1
+              fi
+              ;;
+            inProgress|halted)
+              if [ -z "$USER_FRACTION" ]; then
+                echo "::error::user_fraction (between 0 and 1 exclusive, e.g. 0.1) is required when status is '$STATUS'."
+                exit 1
+              fi
+              if ! awk -v f="$USER_FRACTION" 'BEGIN { exit !(f ~ /^0?\.[0-9]+$/ && (f + 0) > 0 && (f + 0) < 1) }'; then
+                echo "::error::user_fraction must be a number strictly between 0 and 1 (got '$USER_FRACTION')."
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::Unsupported release status '$STATUS'. Must be completed, draft, inProgress, or halted."
+              exit 1
+              ;;
+          esac
+
+          echo "TRACK=$TRACK" >> "$GITHUB_OUTPUT"
+          echo "STATUS=$STATUS" >> "$GITHUB_OUTPUT"
+          echo "USER_FRACTION=$USER_FRACTION" >> "$GITHUB_OUTPUT"
+          echo "CHANGES_NOT_SENT=$CHANGES_NOT_SENT" >> "$GITHUB_OUTPUT"
+          echo "Target Play Store config -> track=$TRACK, status=$STATUS, user_fraction=${USER_FRACTION:-none}, changes_not_sent_for_review=$CHANGES_NOT_SENT"
+
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.release.tag_name || github.ref }}
+
+      - name: Setup Java 17
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad #v6.1.0
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 #v6.4.0
+        with:
+          validate-wrappers: true
+          cache-provider: basic
+          gradle-version: '9.8.2'
+
+      - name: Generate Missing Gradle Wrapper Scripts
+        env:
+          SKIP_SIGNING: true
+        run: |
+          for attempt in 1 2 3; do
+            if gradle wrapper --no-daemon; then
+              exit 0
+            fi
+            echo "gradle wrapper failed on attempt $attempt; retrying in 10s..."
+            sleep 10
+          done
+          exit 1
+
+      - name: Run Unit Tests
+        env:
+          SKIP_SIGNING: true
+        run: ./gradlew testDebugUnitTest --stacktrace --no-daemon
+
+      - name: Extract Version Metadata
+        id: version
+        env:
+          SKIP_SIGNING: true
+        run: |
+          set -euo pipefail
+          ./gradlew writeVersionForCi --no-daemon
+          VERSION_NAME="$(cat app/build/outputs/version.txt | tr -d '\r\n')"
+          VERSION_CODE="$(grep -oE 'versionCode[[:space:]]*=[[:space:]]*[0-9]+' app/build.gradle.kts | head -n1 | grep -oE '[0-9]+')"
+
+          if [ -z "$VERSION_NAME" ] || [ -z "$VERSION_CODE" ]; then
+            echo "::error::Failed to extract versionName ('$VERSION_NAME') or versionCode ('$VERSION_CODE')."
+            exit 1
+          fi
+
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "RELEASE_NAME=${VERSION_NAME} (${VERSION_CODE})" >> "$GITHUB_OUTPUT"
+          echo "Extracted version: ${VERSION_NAME} (versionCode ${VERSION_CODE})"
+
+      - name: Stage Localized Release Notes
+        id: whatsnew
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.VERSION_CODE }}
+        run: |
+          set -euo pipefail
+          rm -rf whatsnew
+          mkdir -p whatsnew
+
+          found_locales=()
+          shopt -s nullglob
+          for changelog in fastlane/metadata/android/*/changelogs/"${VERSION_CODE}.txt"; do
+            locale="$(basename "$(dirname "$(dirname "$changelog")")")"
+            dest="whatsnew/whatsnew-${locale}"
+            char_count="$(wc -m < "$changelog")"
+            if [ "$char_count" -gt 500 ]; then
+              echo "::warning::Changelog $changelog has $char_count chars (Google Play limit is 500); truncating."
+              python3 -c 'import sys; p, d = sys.argv[1], sys.argv[2]; t = open(p, encoding="utf-8").read().strip(); open(d, "w", encoding="utf-8").write(t[:497].rstrip() + "...")' "$changelog" "$dest"
+            else
+              cp "$changelog" "$dest"
+            fi
+            found_locales+=("$locale")
+          done
+
+          if [ "${#found_locales[@]}" -gt 0 ]; then
+            echo "WHATS_NEW_DIR=whatsnew" >> "$GITHUB_OUTPUT"
+            echo "LOCALES=${found_locales[*]}" >> "$GITHUB_OUTPUT"
+            echo "Staged Play Store release notes for locales: ${found_locales[*]}"
+          else
+            rmdir whatsnew
+            echo "WHATS_NEW_DIR=" >> "$GITHUB_OUTPUT"
+            echo "LOCALES=none" >> "$GITHUB_OUTPUT"
+            echo "::warning::No changelog found at fastlane/metadata/android/*/changelogs/${VERSION_CODE}.txt; uploading without release notes."
+          fi
+
+      - name: Decode Signing Keystore
+        env:
+          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$SIGNING_KEYSTORE" | base64 -d > app/release-keystore.jks
+
+      - name: Build Signed Release AAB
+        env:
+          KEYSTORE_FILE: release-keystore.jks
+          KEYSTORE_PASSWORD: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: ./gradlew bundleRelease --stacktrace --no-daemon
+
+      - name: Cleanup Signing Files
+        if: ${{ always() }}
+        run: rm -f app/release-keystore.jks
+
+      - name: Check R8 Mapping File
+        id: mapping
+        run: |
+          if [ -f app/build/outputs/mapping/release/mapping.txt ]; then
+            echo "MAPPING_FILE=app/build/outputs/mapping/release/mapping.txt" >> "$GITHUB_OUTPUT"
+          else
+            echo "MAPPING_FILE=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload AAB to Google Play Store
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 #v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: io.github.fluxism.callreel
+          releaseFiles: app/build/outputs/bundle/release/app-release.aab
+          releaseName: ${{ steps.version.outputs.RELEASE_NAME }}
+          tracks: ${{ steps.config.outputs.TRACK }}
+          status: ${{ steps.config.outputs.STATUS }}
+          userFraction: ${{ steps.config.outputs.USER_FRACTION }}
+          whatsNewDirectory: ${{ steps.whatsnew.outputs.WHATS_NEW_DIR }}
+          mappingFile: ${{ steps.mapping.outputs.MAPPING_FILE }}
+          changesNotSentForReview: ${{ steps.config.outputs.CHANGES_NOT_SENT }}
+
+      - name: Write Deployment Summary
+        env:
+          RELEASE_NAME: ${{ steps.version.outputs.RELEASE_NAME }}
+          TRACK: ${{ steps.config.outputs.TRACK }}
+          STATUS: ${{ steps.config.outputs.STATUS }}
+          USER_FRACTION: ${{ steps.config.outputs.USER_FRACTION }}
+          LOCALES: ${{ steps.whatsnew.outputs.LOCALES }}
+          MAPPING_FILE: ${{ steps.mapping.outputs.MAPPING_FILE }}
+          CHANGES_NOT_SENT: ${{ steps.config.outputs.CHANGES_NOT_SENT }}
+        run: |
+          {
+            echo "## Google Play Store Deployment"
+            echo ""
+            echo "| Field | Value |"
+            echo "|---|---|"
+            echo "| **Package** | \`io.github.fluxism.callreel\` |"
+            echo "| **Release** | \`${RELEASE_NAME}\` |"
+            echo "| **Track** | \`${TRACK}\` |"
+            echo "| **Status** | \`${STATUS}\` |"
+            if [ -n "$USER_FRACTION" ]; then
+              echo "| **Rollout Fraction** | \`${USER_FRACTION}\` |"
+            fi
+            echo "| **What's New Locales** | \`${LOCALES}\` |"
+            echo "| **R8 Mapping Uploaded** | \`$([ -n "$MAPPING_FILE" ] && echo "yes" || echo "no")\` |"
+            echo "| **Changes Not Sent For Review** | \`${CHANGES_NOT_SENT}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"

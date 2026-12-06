@@ -220,11 +220,19 @@ gh secret set SIGNING_KEY_PASSWORD -R fluxism/CallReel
   3. Builds & signs **`CallReel-1.1.0.aab`** (Android App Bundle — **upload this file to Google Play Console**)
   4. Generates `SHA256SUMS.txt`, provenance attestations, and a **Draft GitHub Release**.
 
-### Step 3: Upload to Google Play Console
+### Step 3: Upload to Google Play Console (Manual or Automated via GitHub Actions)
 1. Opt into **Google Play App Signing** (required for new apps; your `callreel-release.jks` acts as your upload key).
-2. Upload **`CallReel-1.1.0.aab`** to **Testing → Internal testing** first.
-3. Add your own Google account under **Play Console → Setup → License testing** to test the `callreel_plus_yearly` and `callreel_pro_yearly` subscription flows with Google's free test card!
-4. *(Note for personal Play Console accounts created after Nov 2023)*: Google requires a **14-day Closed Testing track with 12 opted-in testers** before opening Production access.
+2. *(First-time app creation only)* Upload the initial **`CallReel-x.y.z.aab`** manually in Play Console under **Testing → Internal testing** so Google Play initializes the app package.
+3. **Automated deployments (`.github/workflows/deploy-play-store.yml`):**
+   - Enable **Google Play Android Developer API** in Google Cloud Console, create a Service Account + JSON key, and invite it under **Play Console → Users and permissions** with release permissions.
+   - Store the key as a GitHub repository secret:
+     ```sh
+     gh secret set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON -R fluxism/CallReel < play-service-account.json
+     ```
+   - Deploy manually anytime via **GitHub → Actions → Deploy to Google Play Store → Run workflow** (choose `internal`, `alpha`, `beta`, or `production`, and `completed`, `draft`, `inProgress`, or `halted`).
+   - Publishing a GitHub Release also triggers the workflow automatically (pre-releases → `internal`; full releases → `PLAY_STORE_RELEASE_TRACK` / `production`). The workflow uploads the signed `.aab`, R8 `mapping.txt`, and localized release notes from `fastlane/metadata/android/<locale>/changelogs/<versionCode>.txt`.
+4. Add your own Google account under **Play Console → Setup → License testing** to test the `callreel_plus_yearly` and `callreel_pro_yearly` subscription flows with Google's free test card!
+5. *(Note for personal Play Console accounts created after Nov 2023)*: Google requires a **14-day Closed Testing track with 12 opted-in testers** before opening Production access. Set repository variable `PLAY_STORE_RELEASE_TRACK=internal` (or `alpha`) until Production is unlocked.
 
 ---
 
