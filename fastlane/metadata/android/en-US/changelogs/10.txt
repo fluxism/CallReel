@@ -1,0 +1,1 @@
+- Updated the CallReel app icon across launcher, adaptive, monochrome, notification, and store assets to the new indigo camera design
