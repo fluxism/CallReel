@@ -1,0 +1,2 @@
+- Fixed Shizuku detection to recognize Shizuku Next (including Stealth Mode), ShizukuPlus, and active Shizuku binders without relying on a single hardcoded package name
+- Added clear Shizuku requirement notices, plain-English explanations, and step-by-step setup instructions across the app

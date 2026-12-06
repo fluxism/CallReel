@@ -55,6 +55,11 @@ class ShizukuConnectionManager(
          * This permission code is used to identify the permission request when the user responds to the diaAppLogger. It can be any unique integer.
          */
         private const val PERMISSION_REQUEST_CODE = 204846 // random numbers, only even numbers because I decided so.
+        const val SHIZUKU_REQUEST_BINDER_ACTION = "rikka.shizuku.intent.action.REQUEST_BINDER"
+        val KNOWN_SHIZUKU_PACKAGES: List<String> = listOf(
+            ShizukuProvider.MANAGER_APPLICATION_ID,
+            "af.shizuku.plus.api"
+        )
 
         /**
          * Checks if Shizuku is  installed and the server is running.
@@ -136,24 +141,65 @@ class ShizukuConnectionManager(
             }
         }
 
-        /**
-         * Resolves the Shizuku manager app package name using its declared permission.
-         * This ensures we can find the app even if the user has enabled the "hide app" feature.
-         * @return The package name of the Shizuku manager app, or null if it cannot be found (e.g. not installed).
-         */
-        fun getPackageName(context: Context): String? {
-            return runCatching {
-                context.packageManager.getPermissionInfo(ShizukuProvider.PERMISSION, 0)
-            }.getOrNull()?.packageName
-                ?: ShizukuProvider.MANAGER_APPLICATION_ID.takeIf { pkg ->
-                    runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
-                }
+        internal fun resolveShizukuPackage(
+            permissionPackage: String?,
+            binderHandlerPackages: List<String>,
+            knownInstalledPackages: List<String>,
+            hasLauncherIntent: (String) -> Boolean
+        ): String? {
+            val candidates = LinkedHashSet<String>()
+            if (!permissionPackage.isNullOrBlank()) {
+                candidates.add(permissionPackage)
+            }
+            binderHandlerPackages.filterTo(candidates) { it.isNotBlank() }
+            knownInstalledPackages.filterTo(candidates) { it.isNotBlank() }
+            if (candidates.isEmpty()) return null
+            return candidates.firstOrNull(hasLauncherIntent) ?: candidates.first()
         }
 
         /**
-         * Checks whether a Shizuku manager app is installed on the device.
+         * Resolves the Shizuku manager app package name across official Shizuku, Shizuku Next
+         * (including Stealth / hidden-package clones), and compatible forks such as ShizukuPlus.
+         *
+         * @return The package name of the Shizuku manager app, or null if it cannot be found.
          */
-        fun isInstalled(context: Context): Boolean = getPackageName(context) != null
+        fun getPackageName(context: Context): String? {
+            val pm = context.packageManager
+            val fromPermission = runCatching {
+                pm.getPermissionInfo(ShizukuProvider.PERMISSION, 0).packageName
+            }.getOrNull()
+
+            val binderIntent = Intent(SHIZUKU_REQUEST_BINDER_ACTION)
+            val binderHandlers = buildList {
+                runCatching {
+                    pm.queryIntentActivities(binderIntent, PackageManager.MATCH_DEFAULT_ONLY)
+                        .mapNotNull { it.activityInfo?.packageName }
+                }.getOrNull()?.let { addAll(it) }
+                runCatching {
+                    pm.queryBroadcastReceivers(binderIntent, 0)
+                        .mapNotNull { it.activityInfo?.packageName }
+                }.getOrNull()?.let { addAll(it) }
+            }
+
+            val knownInstalled = KNOWN_SHIZUKU_PACKAGES.filter { pkg ->
+                runCatching { pm.getPackageInfo(pkg, 0) }.isSuccess
+            }
+
+            return resolveShizukuPackage(
+                permissionPackage = fromPermission,
+                binderHandlerPackages = binderHandlers,
+                knownInstalledPackages = knownInstalled,
+                hasLauncherIntent = { pkg ->
+                    runCatching { pm.getLaunchIntentForPackage(pkg) != null }.getOrDefault(false)
+                }
+            )
+        }
+
+        /**
+         * Checks whether Shizuku (official, Shizuku Next, stealth clone, fork, or active binder
+         * such as Sui) is installed/available on the device.
+         */
+        fun isInstalled(context: Context): Boolean = isAvailable() || getPackageName(context) != null
 
         /**
          * Starts the Shizuku ADB server via broadcast intent. Can be called even if already running.
@@ -170,7 +216,7 @@ class ShizukuConnectionManager(
                 }
                 val packageName = getPackageName(context) ?: throw IllegalStateException("Shizuku manager package not found, cannot start server")
 
-                val action = "moe.shizuku.privileged.api.START"
+                val action = "$packageName.START"
                 val intent = Intent(action)
 
                 intent.apply {
@@ -200,7 +246,7 @@ class ShizukuConnectionManager(
                 }
                 val packageName = getPackageName(context) ?: throw IllegalStateException("Shizuku manager package not found, cannot stop server")
 
-                val action = "moe.shizuku.privileged.api.STOP"
+                val action = "$packageName.STOP"
                 val intent = Intent(action)
 
                 intent.apply {

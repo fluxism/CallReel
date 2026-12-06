@@ -180,8 +180,8 @@ fun HomeScreen(
     var pendingRenameItem by remember { mutableStateOf<RecordingItem?>(null) }
     var shizukuInstalled by remember { mutableStateOf(ShizukuConnectionManager.isInstalled(context)) }
     var shizukuAvailable by remember { mutableStateOf(ShizukuConnectionManager.isAvailable()) }
-    val showShizukuAlert = !shizukuInstalled || (
-        !shizukuAvailable && (!preferences.isShizukuAutoManageEnabled() || preferences.getShizukuAuthKey().isBlank())
+    val showShizukuAlert = !shizukuAvailable && (
+        !shizukuInstalled || !preferences.isShizukuAutoManageEnabled() || preferences.getShizukuAuthKey().isBlank()
     )
 
     fun openUpgradeModal(preferredTier: SubscriptionTier) {
