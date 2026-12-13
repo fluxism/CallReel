@@ -95,6 +95,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -136,6 +137,7 @@ import com.kitsumed.shizucallrecorder.transcription.TranscriptionManager
 import com.kitsumed.shizucallrecorder.ui.common.CallReelLogoMark
 import com.kitsumed.shizucallrecorder.ui.viewmodels.HomeViewModel
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import rikka.shizuku.Shizuku
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -204,6 +206,21 @@ fun HomeScreen(
             resultCode = result.resultCode,
             data = result.data
         )
+    }
+
+    DisposableEffect(context) {
+        val refreshShizuku = {
+            shizukuInstalled = ShizukuConnectionManager.isInstalled(context)
+            shizukuAvailable = ShizukuConnectionManager.isAvailable()
+        }
+        val binderReceivedListener = Shizuku.OnBinderReceivedListener { refreshShizuku() }
+        val binderDeadListener = Shizuku.OnBinderDeadListener { refreshShizuku() }
+        Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
+        Shizuku.addBinderDeadListener(binderDeadListener)
+        onDispose {
+            Shizuku.removeBinderReceivedListener(binderReceivedListener)
+            Shizuku.removeBinderDeadListener(binderDeadListener)
+        }
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {

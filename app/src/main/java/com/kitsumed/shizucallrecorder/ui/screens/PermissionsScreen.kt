@@ -10,6 +10,7 @@ package com.kitsumed.shizucallrecorder.ui.screens
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,10 +30,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +50,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.kitsumed.shizucallrecorder.R
@@ -64,9 +70,11 @@ import com.kitsumed.shizucallrecorder.ui.common.OptionItem
 import com.kitsumed.shizucallrecorder.ui.common.ToggleListItem
 import com.kitsumed.shizucallrecorder.ui.theme.ShizuCallRecorderTheme
 import com.kitsumed.shizucallrecorder.ui.viewmodels.PermissionsViewModel
+import com.kitsumed.shizucallrecorder.ui.viewmodels.ShizukuPermissionIssue
 import com.kitsumed.shizucallrecorder.utils.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import rikka.shizuku.Shizuku
 import kotlin.system.exitProcess
 
 /**
@@ -98,6 +106,37 @@ fun PermissionsScreen(
 
     val isProcessingGrantingRequest by viewModel.isProcessingGrantingRequest.collectAsStateWithLifecycle()
     val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
+    val shizukuPermissionIssue by viewModel.shizukuPermissionIssue.collectAsStateWithLifecycle()
+    val latestOnPermissionGranted by rememberUpdatedState(onPermissionGranted)
+
+    DisposableEffect(viewModel) {
+        val listener = Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
+            if (requestCode == ShizukuConnectionManager.PERMISSION_REQUEST_CODE) {
+                viewModel.onShizukuPermissionResult(
+                    granted = grantResult == PackageManager.PERMISSION_GRANTED,
+                    onPermissionGranted = latestOnPermissionGranted
+                )
+            }
+        }
+        Shizuku.addRequestPermissionResultListener(listener)
+        onDispose {
+            Shizuku.removeRequestPermissionResultListener(listener)
+        }
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
+        viewModel.onHostPaused()
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.onHostResumed(latestOnPermissionGranted)
+    }
+
+    LaunchedEffect(status.shizukuPermissionGranted) {
+        if (status.shizukuPermissionGranted) {
+            viewModel.dismissShizukuIssue()
+        }
+    }
 
     // Permission launchers must live inside a composable - the system dialog can only be
     // triggered from a composable context.  We pass these into the ViewModel as lambdas so
@@ -164,6 +203,39 @@ fun PermissionsScreen(
                 )
             }
         }
+    }
+
+    if (shizukuPermissionIssue != null) {
+        val (titleRes, messageRes) = when (shizukuPermissionIssue) {
+            ShizukuPermissionIssue.PERMANENTLY_DENIED ->
+                R.string.shizuku_permission_denied_title to R.string.shizuku_permission_denied_message
+            ShizukuPermissionIssue.CONFIRMATION_NOT_RECEIVED ->
+                R.string.shizuku_permission_not_saved_title to R.string.shizuku_permission_not_saved_message
+            ShizukuPermissionIssue.REQUEST_FAILED ->
+                R.string.shizuku_permission_request_failed_title to R.string.shizuku_permission_request_failed_message
+            null -> R.string.shizuku_permission_not_saved_title to R.string.shizuku_permission_not_saved_message
+        }
+        AlertDialog(
+            onDismissRequest = { viewModel.dismissShizukuIssue() },
+            title = { Text(text = stringResource(titleRes)) },
+            text = { Text(text = stringResource(messageRes)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.dismissShizukuIssue()
+                        activityContext.openShizukuManager()
+                    }
+                ) {
+                    Text(text = stringResource(R.string.permission_shizuku_open))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.dismissShizukuIssue() }) {
+                    Text(text = stringResource(R.string.general_close))
+                }
+            },
+            icon = { Icon(Icons.Default.Warning, contentDescription = null) }
+        )
     }
 
     if (errorMessage != null) {

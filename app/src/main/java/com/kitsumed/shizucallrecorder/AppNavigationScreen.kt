@@ -50,6 +50,7 @@ import com.kitsumed.shizucallrecorder.ui.theme.ShizuCallRecorderTheme
 import com.kitsumed.shizucallrecorder.ui.viewmodels.AppNavigationViewModel
 import com.kitsumed.shizucallrecorder.ui.viewmodels.HomeViewModel
 import com.kitsumed.shizucallrecorder.ui.viewmodels.SettingsViewModel
+import rikka.shizuku.Shizuku
 
 /**
  * Top-level router composable called from [MainActivity].
@@ -145,6 +146,26 @@ fun AppNavigationScreen(
 
     BackHandler(enabled = screenState == AppScreen.Settings && isAppUnlocked) {
         isViewingSettings = false
+    }
+
+    DisposableEffect(appNavViewModel) {
+        val binderReceivedListener = Shizuku.OnBinderReceivedListener {
+            appNavViewModel.refresh()
+        }
+        val binderDeadListener = Shizuku.OnBinderDeadListener {
+            appNavViewModel.refresh()
+        }
+        val permissionResultListener = Shizuku.OnRequestPermissionResultListener { _, _ ->
+            appNavViewModel.refresh()
+        }
+        Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
+        Shizuku.addBinderDeadListener(binderDeadListener)
+        Shizuku.addRequestPermissionResultListener(permissionResultListener)
+        onDispose {
+            Shizuku.removeBinderReceivedListener(binderReceivedListener)
+            Shizuku.removeBinderDeadListener(binderDeadListener)
+            Shizuku.removeRequestPermissionResultListener(permissionResultListener)
+        }
     }
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {

@@ -158,6 +158,12 @@
     <string name="permission_shizuku_not_running_description">Shizuku is installed, but needs to be started before CallReel can record calls.</string>
     <string name="permission_shizuku_install">Install Shizuku</string>
     <string name="permission_shizuku_open">Open Shizuku</string>
+    <string name="shizuku_permission_denied_title">Shizuku permission denied</string>
+    <string name="shizuku_permission_denied_message">Shizuku denied permission for CallReel and won\'t show the prompt again. Open Shizuku (or Shizuku+) and enable CallReel under Authorized applications.</string>
+    <string name="shizuku_permission_not_saved_title">Shizuku permission wasn\'t saved</string>
+    <string name="shizuku_permission_not_saved_message">CallReel didn\'t receive confirmation after the Shizuku prompt closed.\n\n• Open Shizuku (or Shizuku+) and authorize CallReel directly.\n• If you recently switched between Shizuku and Shizuku+ (or another fork), stop the old Shizuku service or restart your phone so only one Shizuku server is running.</string>
+    <string name="shizuku_permission_request_failed_title">Could not request Shizuku permission</string>
+    <string name="shizuku_permission_request_failed_message">CallReel couldn\'t reach the Shizuku server to ask for permission. Open Shizuku (or Shizuku+) to make sure it is running, then try again.</string>
 
     <!-- Shizuku Setup Walkthrough -->
     <string name="shizuku_setup_why_title">What is Shizuku &amp; why is it required?</string>

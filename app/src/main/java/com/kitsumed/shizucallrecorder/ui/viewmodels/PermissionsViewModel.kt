@@ -27,10 +27,91 @@ import com.kitsumed.shizucallrecorder.system.permissions.AppPermission
 import com.kitsumed.shizucallrecorder.ui.screens.PermissionsScreen
 import com.kitsumed.shizucallrecorder.utils.AppLogger
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/**
+ * Actionable Shizuku permission failure states surfaced on [PermissionsScreen] so users never get
+ * stuck in a silent Allow loop (e.g., permanent denial or a split-brain Shizuku / Shizuku+ server).
+ */
+enum class ShizukuPermissionIssue {
+    PERMANENTLY_DENIED,
+    CONFIRMATION_NOT_RECEIVED,
+    REQUEST_FAILED
+}
+
+/**
+ * Tracks an in-flight Shizuku permission request across pause/resume and IPC callbacks.
+ */
+internal class ShizukuPermissionRequestTracker {
+    private var awaitingResult = false
+    private var sawPauseAfterRequest = false
+    private var receivedCallbackForCurrentRequest = false
+
+    fun onRequestStarting(shouldShowRationale: Boolean): ShizukuPermissionIssue? {
+        if (shouldShowRationale) {
+            reset()
+            return ShizukuPermissionIssue.PERMANENTLY_DENIED
+        }
+        awaitingResult = true
+        sawPauseAfterRequest = false
+        receivedCallbackForCurrentRequest = false
+        return null
+    }
+
+    fun onRequestDispatchFailed(): ShizukuPermissionIssue {
+        reset()
+        return ShizukuPermissionIssue.REQUEST_FAILED
+    }
+
+    fun onHostPaused() {
+        if (awaitingResult) {
+            sawPauseAfterRequest = true
+        }
+    }
+
+    fun onPermissionResultCallback(
+        granted: Boolean,
+        shouldShowRationale: Boolean
+    ): ShizukuPermissionIssue? {
+        receivedCallbackForCurrentRequest = true
+        awaitingResult = false
+        sawPauseAfterRequest = false
+        return if (!granted && shouldShowRationale) {
+            ShizukuPermissionIssue.PERMANENTLY_DENIED
+        } else {
+            null
+        }
+    }
+
+    fun shouldVerifyOnResume(): Boolean =
+        awaitingResult && sawPauseAfterRequest && !receivedCallbackForCurrentRequest
+
+    fun onResumeVerificationComplete(
+        hasPermission: Boolean,
+        shouldShowRationale: Boolean
+    ): ShizukuPermissionIssue? {
+        if (!awaitingResult || receivedCallbackForCurrentRequest) {
+            return null
+        }
+        reset()
+        return when {
+            hasPermission -> null
+            shouldShowRationale -> ShizukuPermissionIssue.PERMANENTLY_DENIED
+            else -> ShizukuPermissionIssue.CONFIRMATION_NOT_RECEIVED
+        }
+    }
+
+    fun reset() {
+        awaitingResult = false
+        sawPauseAfterRequest = false
+        receivedCallbackForCurrentRequest = false
+    }
+}
 
 /**
  * The "Brain" of the permissions setup flow.
@@ -38,6 +119,10 @@ import kotlinx.coroutines.withContext
  * This ViewModel decides which action to take based on the current [OnboardingStatus.Status].
  */
 class PermissionsViewModel(application: Application) : AndroidViewModel(application) {
+
+    companion object {
+        private const val SHIZUKU_RESULT_GRACE_MS = 400L
+    }
 
     /**
      * Application context — safe to store in a ViewModel because it lives as long as the
@@ -48,6 +133,8 @@ class PermissionsViewModel(application: Application) : AndroidViewModel(applicat
     /** AppPreferences instance for accessing user preferences. */
     private val preferences = AppPreferences(appContext)
 
+    private val shizukuRequestTracker = ShizukuPermissionRequestTracker()
+    private var shizukuVerifyJob: Job? = null
 
     /** MutableStateFlow to track whether a permission request is currently being processed. */
     private val _isProcessingGrantingRequest = MutableStateFlow(false)
@@ -58,6 +145,10 @@ class PermissionsViewModel(application: Application) : AndroidViewModel(applicat
     private val _errorMessage = MutableStateFlow<String?>(null)
     /** Read-only StateFlow for observing error messages in the UI. To be hidden when null */
     val errorMessage = _errorMessage.asStateFlow()
+
+    /** Actionable Shizuku permission issue shown when prompting fails or doesn't persist. */
+    private val _shizukuPermissionIssue = MutableStateFlow<ShizukuPermissionIssue?>(null)
+    val shizukuPermissionIssue = _shizukuPermissionIssue.asStateFlow()
 
 
     /**
@@ -84,7 +175,10 @@ class PermissionsViewModel(application: Application) : AndroidViewModel(applicat
         // NOTE: Don't forget to return after each action, otherwise it will call dynamic permission requests prematurely and break the flow.
         when {
             !status.shizukuRunning           -> {appContext.openShizukuManager(); return}
-            !status.shizukuPermissionGranted -> {ShizukuConnectionManager.requestPermission(); return}
+            !status.shizukuPermissionGranted -> {
+                requestShizukuPermission(onPermissionGranted)
+                return
+            }
             !status.notificationsGranted     -> {requestRuntimePermission(Manifest.permission.POST_NOTIFICATIONS); return}
             !status.contactsGranted          -> {requestRuntimePermission(Manifest.permission.READ_CONTACTS); return}
             !status.batteryExempted          -> {
@@ -128,6 +222,70 @@ class PermissionsViewModel(application: Application) : AndroidViewModel(applicat
         }
         // Always trigger a refresh of the UI to detect and show new permission changes.
         onPermissionGranted()
+    }
+
+    private fun requestShizukuPermission(onPermissionGranted: () -> Unit) {
+        shizukuVerifyJob?.cancel()
+        _shizukuPermissionIssue.value = null
+
+        val preflightIssue = shizukuRequestTracker.onRequestStarting(
+            shouldShowRationale = ShizukuConnectionManager.shouldShowRequestPermissionRationale()
+        )
+        if (preflightIssue != null) {
+            AppLogger.w("Shizuku permission requires manual grant in manager app ($preflightIssue)")
+            _shizukuPermissionIssue.value = preflightIssue
+            return
+        }
+
+        val dispatched = ShizukuConnectionManager.requestPermission()
+        if (!dispatched) {
+            val issue = shizukuRequestTracker.onRequestDispatchFailed()
+            onPermissionGranted()
+            if (ShizukuConnectionManager.isAvailable() && !ShizukuConnectionManager.hasPermission(appContext)) {
+                _shizukuPermissionIssue.value = issue
+            }
+        }
+    }
+
+    fun onHostPaused() {
+        shizukuRequestTracker.onHostPaused()
+    }
+
+    fun onShizukuPermissionResult(granted: Boolean, onPermissionGranted: () -> Unit) {
+        shizukuVerifyJob?.cancel()
+        val issue = shizukuRequestTracker.onPermissionResultCallback(
+            granted = granted,
+            shouldShowRationale = !granted && ShizukuConnectionManager.shouldShowRequestPermissionRationale()
+        )
+        _shizukuPermissionIssue.value = issue
+        onPermissionGranted()
+    }
+
+    fun onHostResumed(onPermissionGranted: () -> Unit) {
+        if (!shizukuRequestTracker.shouldVerifyOnResume()) return
+
+        shizukuVerifyJob?.cancel()
+        shizukuVerifyJob = viewModelScope.launch {
+            delay(SHIZUKU_RESULT_GRACE_MS)
+            val hasPermission = ShizukuConnectionManager.hasPermission(appContext)
+            val shouldShowRationale = !hasPermission && ShizukuConnectionManager.shouldShowRequestPermissionRationale()
+            val issue = shizukuRequestTracker.onResumeVerificationComplete(
+                hasPermission = hasPermission,
+                shouldShowRationale = shouldShowRationale
+            )
+            if (hasPermission) {
+                _shizukuPermissionIssue.value = null
+                onPermissionGranted()
+            } else if (issue != null) {
+                AppLogger.w("Shizuku permission prompt closed without confirmation ($issue)")
+                _shizukuPermissionIssue.value = issue
+                onPermissionGranted()
+            }
+        }
+    }
+
+    fun dismissShizukuIssue() {
+        _shizukuPermissionIssue.value = null
     }
 
     /**

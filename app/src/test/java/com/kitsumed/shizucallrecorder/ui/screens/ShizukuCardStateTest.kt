@@ -120,6 +120,32 @@ class ShizukuCardStateTest {
     }
 
     @Test
+    fun resolveShizukuPackagePrefersShizukuPlusOverNonLaunchableCompatHub() {
+        assertEquals(
+            "af.shizuku.plus.api",
+            ShizukuConnectionManager.resolveShizukuPackage(
+                permissionPackages = listOf("moe.shizuku.privileged.api", "af.shizuku.plus.api"),
+                binderHandlerPackages = listOf("moe.shizuku.privileged.api", "af.shizuku.plus.api"),
+                knownInstalledPackages = listOf("moe.shizuku.privileged.api", "af.shizuku.plus.api"),
+                hasLauncherIntent = { it == "af.shizuku.plus.api" }
+            )
+        )
+    }
+
+    @Test
+    fun resolveShizukuPackageDetectsStandaloneShizukuPlusByPermission() {
+        assertEquals(
+            "af.shizuku.plus.api",
+            ShizukuConnectionManager.resolveShizukuPackage(
+                permissionPackages = listOf("af.shizuku.plus.api"),
+                binderHandlerPackages = emptyList(),
+                knownInstalledPackages = emptyList(),
+                hasLauncherIntent = { it == "af.shizuku.plus.api" }
+            )
+        )
+    }
+
+    @Test
     fun resolveShizukuPackageReturnsNullWhenNoneInstalled() {
         assertNull(
             ShizukuConnectionManager.resolveShizukuPackage(

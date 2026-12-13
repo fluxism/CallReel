@@ -12,6 +12,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
+    <uses-permission android:name="af.shizuku.plus.permission.API_V23" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
@@ -36,6 +37,9 @@
         <package android:name="af.shizuku.plus.api" />
         <intent>
             <action android:name="rikka.shizuku.intent.action.REQUEST_BINDER" />
+        </intent>
+        <intent>
+            <action android:name="af.shizuku.plus.api.intent.action.REQUEST_BINDER" />
         </intent>
         <package android:name="com.google.android.apps.docs" />
         <package android:name="com.whatsapp" />

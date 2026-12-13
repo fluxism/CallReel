@@ -54,11 +54,21 @@ class ShizukuConnectionManager(
         /**
          * This permission code is used to identify the permission request when the user responds to the diaAppLogger. It can be any unique integer.
          */
-        private const val PERMISSION_REQUEST_CODE = 204846 // random numbers, only even numbers because I decided so.
+        const val PERMISSION_REQUEST_CODE = 204846 // random numbers, only even numbers because I decided so.
         const val SHIZUKU_REQUEST_BINDER_ACTION = "rikka.shizuku.intent.action.REQUEST_BINDER"
+        const val SHIZUKU_PLUS_REQUEST_BINDER_ACTION = "af.shizuku.plus.api.intent.action.REQUEST_BINDER"
+        const val SHIZUKU_PLUS_PERMISSION = "af.shizuku.plus.permission.API_V23"
         val KNOWN_SHIZUKU_PACKAGES: List<String> = listOf(
             ShizukuProvider.MANAGER_APPLICATION_ID,
             "af.shizuku.plus.api"
+        )
+        val KNOWN_SHIZUKU_PERMISSIONS: List<String> = listOf(
+            ShizukuProvider.PERMISSION,
+            SHIZUKU_PLUS_PERMISSION
+        )
+        val KNOWN_REQUEST_BINDER_ACTIONS: List<String> = listOf(
+            SHIZUKU_REQUEST_BINDER_ACTION,
+            SHIZUKU_PLUS_REQUEST_BINDER_ACTION
         )
 
         /**
@@ -92,7 +102,9 @@ class ShizukuConnectionManager(
                         AppLogger.v( "Cannot check permission via Shizuku API. Context is null, will not perform potentially out-of-sync Android permission check fallback. High probability of being the intended behavior, but might not.")
                         return false
                     }
-                    return context.checkSelfPermission(ShizukuProvider.PERMISSION) == PackageManager.PERMISSION_GRANTED
+                    return KNOWN_SHIZUKU_PERMISSIONS.any { permission ->
+                        context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+                    }
                 }
             } catch (e: Exception) {
                 AppLogger.e( "Error while checking Shizuku permission", e)
@@ -133,11 +145,34 @@ class ShizukuConnectionManager(
         }
 
         /**
-         * Requests Shizuku permission from the user. This will trigger a system dialog asking the user to allow or deny permission.
+         * Returns true if Shizuku reports that permission was permanently denied
+         * ("Deny and don't ask again") and must be granted manually inside the Shizuku manager app.
          */
-        fun requestPermission() {
-            if (!hasPermission()) {
-                Shizuku.requestPermission(PERMISSION_REQUEST_CODE)
+        fun shouldShowRequestPermissionRationale(): Boolean {
+            return try {
+                isAvailable() && Shizuku.shouldShowRequestPermissionRationale()
+            } catch (e: Exception) {
+                AppLogger.w("Error while checking Shizuku permission rationale: ${e.message}", e)
+                false
+            }
+        }
+
+        /**
+         * Requests Shizuku permission from the user. This will trigger a manager dialog asking the user to allow or deny permission.
+         *
+         * @return True if a permission request was dispatched to the Shizuku server, false if already granted or unavailable.
+         */
+        fun requestPermission(): Boolean {
+            return try {
+                if (!isAvailable() || hasPermission()) {
+                    false
+                } else {
+                    Shizuku.requestPermission(PERMISSION_REQUEST_CODE)
+                    true
+                }
+            } catch (e: Exception) {
+                AppLogger.e("Error while requesting Shizuku permission", e)
+                false
             }
         }
 
@@ -146,11 +181,21 @@ class ShizukuConnectionManager(
             binderHandlerPackages: List<String>,
             knownInstalledPackages: List<String>,
             hasLauncherIntent: (String) -> Boolean
+        ): String? = resolveShizukuPackage(
+            permissionPackages = listOfNotNull(permissionPackage),
+            binderHandlerPackages = binderHandlerPackages,
+            knownInstalledPackages = knownInstalledPackages,
+            hasLauncherIntent = hasLauncherIntent
+        )
+
+        internal fun resolveShizukuPackage(
+            permissionPackages: List<String>,
+            binderHandlerPackages: List<String>,
+            knownInstalledPackages: List<String>,
+            hasLauncherIntent: (String) -> Boolean
         ): String? {
             val candidates = LinkedHashSet<String>()
-            if (!permissionPackage.isNullOrBlank()) {
-                candidates.add(permissionPackage)
-            }
+            permissionPackages.filterTo(candidates) { it.isNotBlank() }
             binderHandlerPackages.filterTo(candidates) { it.isNotBlank() }
             knownInstalledPackages.filterTo(candidates) { it.isNotBlank() }
             if (candidates.isEmpty()) return null
@@ -165,20 +210,22 @@ class ShizukuConnectionManager(
          */
         fun getPackageName(context: Context): String? {
             val pm = context.packageManager
-            val fromPermission = runCatching {
-                pm.getPermissionInfo(ShizukuProvider.PERMISSION, 0).packageName
-            }.getOrNull()
+            val fromPermissions = KNOWN_SHIZUKU_PERMISSIONS.mapNotNull { permission ->
+                runCatching { pm.getPermissionInfo(permission, 0).packageName }.getOrNull()
+            }
 
-            val binderIntent = Intent(SHIZUKU_REQUEST_BINDER_ACTION)
             val binderHandlers = buildList {
-                runCatching {
-                    pm.queryIntentActivities(binderIntent, PackageManager.MATCH_DEFAULT_ONLY)
-                        .mapNotNull { it.activityInfo?.packageName }
-                }.getOrNull()?.let { addAll(it) }
-                runCatching {
-                    pm.queryBroadcastReceivers(binderIntent, 0)
-                        .mapNotNull { it.activityInfo?.packageName }
-                }.getOrNull()?.let { addAll(it) }
+                for (action in KNOWN_REQUEST_BINDER_ACTIONS) {
+                    val binderIntent = Intent(action)
+                    runCatching {
+                        pm.queryIntentActivities(binderIntent, PackageManager.MATCH_DEFAULT_ONLY)
+                            .mapNotNull { it.activityInfo?.packageName }
+                    }.getOrNull()?.let { addAll(it) }
+                    runCatching {
+                        pm.queryBroadcastReceivers(binderIntent, 0)
+                            .mapNotNull { it.activityInfo?.packageName }
+                    }.getOrNull()?.let { addAll(it) }
+                }
             }
 
             val knownInstalled = KNOWN_SHIZUKU_PACKAGES.filter { pkg ->
@@ -186,7 +233,7 @@ class ShizukuConnectionManager(
             }
 
             return resolveShizukuPackage(
-                permissionPackage = fromPermission,
+                permissionPackages = fromPermissions,
                 binderHandlerPackages = binderHandlers,
                 knownInstalledPackages = knownInstalled,
                 hasLauncherIntent = { pkg ->
