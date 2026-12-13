@@ -31,7 +31,13 @@ data class RecordingItem(
     val mediaKind: MediaKind = MediaKind.AUDIO,
     val isUploadedToDrive: Boolean = false
 ) {
+    companion object {
+        /** Sentinel indicating duration metadata has not been probed yet. */
+        const val DURATION_UNKNOWN: Long = -1L
+    }
+
     val isVideo: Boolean get() = mediaKind == MediaKind.VIDEO
+    val hasDuration: Boolean get() = durationMs >= 0L
 }
 
 /**
@@ -45,6 +51,7 @@ object RecordingFileNameParser {
     // Matches new trailing timestamp + direction: _20261204_1427_in or _20261204_1427_out
     private val TRAILING_DATE_DIR_REGEX = Regex("""[_\-\s]+\d{8}[_\-\s]*\d{4}(?:\d{2})?(?:[_\-\s]+(in|out))?$""", RegexOption.IGNORE_CASE)
     private val TRAILING_DIR_REGEX = Regex("""[_\-\s]+(in|out)$""", RegexOption.IGNORE_CASE)
+    private val MULTI_SPACE_REGEX = Regex("""\s+""")
 
     /** Extracts the call direction (`in` / `out`) if present in the filename. */
     fun parseDirection(fileName: String): CallDirection? {
@@ -73,7 +80,7 @@ object RecordingFileNameParser {
         val cleaned = withoutTrailingMeta
             .replace('_', ' ')
             .trim()
-            .replace(Regex("""\s+"""), " ")
+            .replace(MULTI_SPACE_REGEX, " ")
 
         return cleaned.ifBlank {
             base.ifBlank { "Unknown Call" }
@@ -97,6 +104,11 @@ object RecordingFileNameParser {
         } else {
             String.format(Locale.US, "%02d:%02d", minutes, seconds)
         }
+    }
+
+    /** Formats [durationMs], or returns [placeholder] when duration has not been probed yet. */
+    fun formatDurationOrPlaceholder(durationMs: Long, placeholder: String = "--:--"): String {
+        return if (durationMs < 0L) placeholder else formatDuration(durationMs)
     }
 
     /** Formats byte sizes cleanly (e.g., `14.2 MB`, `820 KB`). */

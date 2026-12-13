@@ -54,6 +54,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -99,7 +100,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -132,9 +135,11 @@ import com.kitsumed.shizucallrecorder.system.openShizukuManager
 import com.kitsumed.shizucallrecorder.transcription.TranscriptionManager
 import com.kitsumed.shizucallrecorder.ui.common.CallReelLogoMark
 import com.kitsumed.shizucallrecorder.ui.viewmodels.HomeViewModel
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 private enum class HomeTab { AUDIO, VIDEO }
 
@@ -196,7 +201,7 @@ fun HomeScreen(
         contract = ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
         viewModel.onDriveAuthorizationActivityResult(
-            resultOk = result.resultCode == Activity.RESULT_OK,
+            resultCode = result.resultCode,
             data = result.data
         )
     }
@@ -247,6 +252,57 @@ fun HomeScreen(
     }
 
     val hasAnyRecordings = audioRecordings.isNotEmpty() || videoRecordings.isNotEmpty()
+
+    val audioListState = rememberLazyListState()
+    val videoListState = rememberLazyListState()
+    val currentFilteredAudio by rememberUpdatedState(filteredAudio)
+    val currentFilteredVideo by rememberUpdatedState(filteredVideo)
+
+    // Prioritize duration extraction only for visible (+ small lookahead) audio rows.
+    LaunchedEffect(selectedTab, audioListState) {
+        if (selectedTab != HomeTab.AUDIO) return@LaunchedEffect
+        snapshotFlow {
+            val list = currentFilteredAudio
+            if (list.isEmpty()) return@snapshotFlow emptyList()
+            val visible = audioListState.layoutInfo.visibleItemsInfo
+            val start = ((visible.firstOrNull()?.index ?: 0) - 2).coerceAtLeast(0)
+            val end = ((visible.lastOrNull()?.index ?: 15) + 8).coerceAtMost(list.lastIndex)
+            if (start > end) return@snapshotFlow emptyList()
+            buildList {
+                for (idx in start..end) {
+                    val item = list[idx]
+                    if (!item.hasDuration) add(item)
+                }
+            }
+        }
+            .distinctUntilChangedBy { items -> items.map { it.uri } }
+            .collect { needed ->
+                if (needed.isNotEmpty()) {
+                    viewModel.prioritizeDurations(needed)
+                }
+            }
+    }
+
+    // Lazily load video durations and thumbnails only when the Video tab is active and cards are near the viewport.
+    LaunchedEffect(selectedTab, videoListState) {
+        if (selectedTab != HomeTab.VIDEO) return@LaunchedEffect
+        snapshotFlow {
+            val list = currentFilteredVideo
+            if (list.isEmpty()) return@snapshotFlow emptyList()
+            val visible = videoListState.layoutInfo.visibleItemsInfo
+            val start = ((visible.firstOrNull()?.index ?: 0) - 2).coerceAtLeast(0)
+            val end = ((visible.lastOrNull()?.index ?: 10) + 6).coerceAtMost(list.lastIndex)
+            if (start > end) return@snapshotFlow emptyList()
+            list.subList(start, end + 1).toList()
+        }
+            .distinctUntilChangedBy { items -> items.map { it.uri to it.hasDuration } }
+            .collect { window ->
+                if (window.isNotEmpty()) {
+                    viewModel.prioritizeDurations(window)
+                    viewModel.requestVideoThumbnails(window)
+                }
+            }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -474,7 +530,7 @@ fun HomeScreen(
                     EmptyMediaState(
                         isVideoTab = false,
                         isFiltered = searchQuery.isNotBlank(),
-                        onRefresh = viewModel::refreshRecordings,
+                        onRefresh = { viewModel.refreshRecordings(force = true) },
                         onOpenSettings = onOpenSettings,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -482,12 +538,17 @@ fun HomeScreen(
                     )
                 } else {
                     LazyColumn(
+                        state = audioListState,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp)
                     ) {
-                        items(filteredAudio, key = { it.uri.toString() }) { item ->
+                        items(
+                            items = filteredAudio,
+                            key = { it.uri.toString() },
+                            contentType = { "audio_row" }
+                        ) { item ->
                             val isSelected = playbackState.activeItem?.uri == item.uri
                             val isPlayingThis = isSelected && playbackState.isPlaying
                             val isUploading = uploadingUri == item.uri
@@ -536,7 +597,7 @@ fun HomeScreen(
                     EmptyMediaState(
                         isVideoTab = true,
                         isFiltered = searchQuery.isNotBlank(),
-                        onRefresh = viewModel::refreshRecordings,
+                        onRefresh = { viewModel.refreshRecordings(force = true) },
                         onOpenSettings = onOpenSettings,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -544,13 +605,18 @@ fun HomeScreen(
                     )
                 } else {
                     LazyColumn(
+                        state = videoListState,
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        items(filteredVideo, key = { it.uri.toString() }) { item ->
+                        items(
+                            items = filteredVideo,
+                            key = { it.uri.toString() },
+                            contentType = { "video_card" }
+                        ) { item ->
                             val thumb = videoThumbnails[item.uri.toString()]
                             val isUploading = uploadingUri == item.uri
                             val hasTranscript = transcripts.containsKey(item.uri.toString())
@@ -960,7 +1026,7 @@ private fun AudioRecordingRow(
             )
         } else {
             Text(
-                text = RecordingFileNameParser.formatDuration(item.durationMs),
+                text = RecordingFileNameParser.formatDurationOrPlaceholder(item.durationMs),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1050,19 +1116,21 @@ private fun VideoRecordingCard(
                     )
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = Color.Black.copy(alpha = 0.72f),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(4.dp)
-                ) {
-                    Text(
-                        text = RecordingFileNameParser.formatDuration(item.durationMs),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                    )
+                if (item.hasDuration) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = Color.Black.copy(alpha = 0.72f),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(4.dp)
+                    ) {
+                        Text(
+                            text = RecordingFileNameParser.formatDuration(item.durationMs),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                        )
+                    }
                 }
             }
 
@@ -1383,8 +1451,13 @@ private fun WaveformPlayerDock(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                val resolvedDockDuration = if (playbackState.durationMs > 0L) {
+                    playbackState.durationMs
+                } else {
+                    activeItem.durationMs
+                }
                 Text(
-                    text = RecordingFileNameParser.formatDuration(playbackState.durationMs.coerceAtLeast(activeItem.durationMs)),
+                    text = RecordingFileNameParser.formatDurationOrPlaceholder(resolvedDockDuration),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1587,14 +1660,40 @@ private fun EnableRecordingsGearBubble(
     }
 }
 
+private data class CachedDateFormatters(
+    val locale: Locale,
+    val timeZoneId: String,
+    val timeFormat: SimpleDateFormat,
+    val dateFormat: SimpleDateFormat
+)
+
+private val relativeDateFormatters = object : ThreadLocal<CachedDateFormatters>() {
+    override fun initialValue(): CachedDateFormatters = createFormatters(Locale.getDefault(), TimeZone.getDefault())
+}
+
+private fun createFormatters(locale: Locale, timeZone: TimeZone): CachedDateFormatters = CachedDateFormatters(
+    locale = locale,
+    timeZoneId = timeZone.id,
+    timeFormat = SimpleDateFormat("HH:mm", locale).apply { this.timeZone = timeZone },
+    dateFormat = SimpleDateFormat("MMM d", locale).apply { this.timeZone = timeZone }
+)
+
 private fun formatRelativeTimestamp(timestampMs: Long): String {
     if (timestampMs <= 0L) return ""
-    val timeStr = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(timestampMs))
+    val locale = Locale.getDefault()
+    val timeZone = TimeZone.getDefault()
+    var cached = relativeDateFormatters.get()
+    if (cached == null || cached.locale != locale || cached.timeZoneId != timeZone.id) {
+        cached = createFormatters(locale, timeZone)
+        relativeDateFormatters.set(cached)
+    }
+    val date = Date(timestampMs)
+    val timeStr = cached.timeFormat.format(date)
     return when {
         DateUtils.isToday(timestampMs) -> "Today · $timeStr"
         DateUtils.isToday(timestampMs + DateUtils.DAY_IN_MILLIS) -> "Yesterday · $timeStr"
         else -> {
-            val dateStr = SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(timestampMs))
+            val dateStr = cached.dateFormat.format(date)
             "$dateStr · $timeStr"
         }
     }

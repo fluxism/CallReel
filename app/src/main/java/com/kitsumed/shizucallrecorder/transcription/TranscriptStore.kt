@@ -12,9 +12,13 @@ package com.kitsumed.shizucallrecorder.transcription
 
 import android.content.Context
 import android.net.Uri
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -68,17 +72,26 @@ class TranscriptStore private constructor(context: Context) {
         }
     }
 
-    private val dir = File(context.applicationContext.filesDir, "transcripts").apply { mkdirs() }
+    private val dir = File(context.applicationContext.filesDir, "transcripts")
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val stateLock = Any()
+    private var initialLoadCompleted = false
+    private val pendingSaves = HashMap<String, SavedTranscript>()
+    private val pendingDeletes = HashSet<String>()
+
     private val _transcripts = MutableStateFlow<Map<String, SavedTranscript>>(emptyMap())
     val transcripts: StateFlow<Map<String, SavedTranscript>> = _transcripts.asStateFlow()
 
     init {
-        loadAll()
+        ioScope.launch {
+            loadAll()
+        }
     }
 
     fun get(uri: Uri): SavedTranscript? = _transcripts.value[uri.toString()]
 
     fun save(transcript: SavedTranscript) {
+        if (!dir.exists()) dir.mkdirs()
         val file = fileFor(transcript.uriString)
         val json = JSONObject().apply {
             put("uri", transcript.uriString)
@@ -96,37 +109,58 @@ class TranscriptStore private constructor(context: Context) {
             })
         }
         file.writeText(json.toString())
-        _transcripts.value = _transcripts.value + (transcript.uriString to transcript)
+        synchronized(stateLock) {
+            if (!initialLoadCompleted) {
+                pendingDeletes.remove(transcript.uriString)
+                pendingSaves[transcript.uriString] = transcript
+            }
+            _transcripts.value = _transcripts.value + (transcript.uriString to transcript)
+        }
     }
 
     fun delete(uri: Uri) {
         val key = uri.toString()
         fileFor(key).delete()
-        _transcripts.value = _transcripts.value - key
+        synchronized(stateLock) {
+            if (!initialLoadCompleted) {
+                pendingSaves.remove(key)
+                pendingDeletes.add(key)
+            }
+            _transcripts.value = _transcripts.value - key
+        }
     }
 
     private fun loadAll() {
-        val loaded = mutableMapOf<String, SavedTranscript>()
-        dir.listFiles { f -> f.extension == "json" }?.forEach { file ->
-            runCatching {
-                val obj = JSONObject(file.readText())
-                val uri = obj.getString("uri")
-                val text = obj.getString("text")
-                val modelName = obj.optString("modelName", ParakeetModelSpec.PARAKEET_TDT_V2_INT8.displayName)
-                val createdAtMs = obj.optLong("createdAtMs", file.lastModified())
-                val segArr = obj.optJSONArray("segments")
-                val segments = buildList {
-                    if (segArr != null) {
-                        for (i in 0 until segArr.length()) {
-                            val s = segArr.getJSONObject(i)
-                            add(TranscriptSegment(s.getLong("startMs"), s.getLong("endMs"), s.getString("text")))
+        val loaded = HashMap<String, SavedTranscript>()
+        if (dir.exists()) {
+            dir.listFiles { f -> f.extension == "json" }?.forEach { file ->
+                runCatching {
+                    val obj = JSONObject(file.readText())
+                    val uri = obj.getString("uri")
+                    val text = obj.getString("text")
+                    val modelName = obj.optString("modelName", ParakeetModelSpec.PARAKEET_TDT_V2_INT8.displayName)
+                    val createdAtMs = obj.optLong("createdAtMs", file.lastModified())
+                    val segArr = obj.optJSONArray("segments")
+                    val segments = buildList {
+                        if (segArr != null) {
+                            for (i in 0 until segArr.length()) {
+                                val s = segArr.getJSONObject(i)
+                                add(TranscriptSegment(s.getLong("startMs"), s.getLong("endMs"), s.getString("text")))
+                            }
                         }
                     }
+                    loaded[uri] = SavedTranscript(uri, text, segments, modelName, createdAtMs)
                 }
-                loaded[uri] = SavedTranscript(uri, text, segments, modelName, createdAtMs)
             }
         }
-        _transcripts.value = loaded
+        synchronized(stateLock) {
+            pendingDeletes.forEach { loaded.remove(it) }
+            loaded.putAll(pendingSaves)
+            pendingDeletes.clear()
+            pendingSaves.clear()
+            initialLoadCompleted = true
+            _transcripts.value = loaded
+        }
     }
 
     private fun fileFor(uriString: String): File {

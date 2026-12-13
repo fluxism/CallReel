@@ -59,6 +59,25 @@ class RecordingFileNameParserTest {
     }
 
     @Test
+    fun formatsUnknownDurationAsPlaceholder() {
+        assertEquals("--:--", RecordingFileNameParser.formatDurationOrPlaceholder(RecordingItem.DURATION_UNKNOWN))
+        assertEquals("00:00", RecordingFileNameParser.formatDurationOrPlaceholder(0L))
+        assertEquals("01:05", RecordingFileNameParser.formatDurationOrPlaceholder(65_000L))
+    }
+
+    @Test
+    fun classifiesAudioVideoDirectoriesAndOtherFiles() {
+        assertEquals(MediaKind.AUDIO, RecordingMediaClassifier.classify("call.opus", "audio/ogg"))
+        assertEquals(MediaKind.AUDIO, RecordingMediaClassifier.classify("call.m4a", "application/octet-stream"))
+        assertEquals(MediaKind.VIDEO, RecordingMediaClassifier.classify("call.mp4", "video/mp4"))
+        assertEquals(MediaKind.VIDEO, RecordingMediaClassifier.classify("call.mkv", null))
+        assertNull(RecordingMediaClassifier.classify("notes.txt", "text/plain"))
+        // Directories must never be misclassified as video even if named like a media file.
+        assertNull(RecordingMediaClassifier.classify("archive.mp4", "vnd.android.document/directory"))
+        assertTrue(RecordingMediaClassifier.isDirectoryMime("vnd.android.document/directory"))
+    }
+
+    @Test
     fun waveformBarsAreDeterministicAndBounded() {
         val a = RecordingFileNameParser.generateWaveformBars("test_call.opus", 32)
         val b = RecordingFileNameParser.generateWaveformBars("test_call.opus", 32)

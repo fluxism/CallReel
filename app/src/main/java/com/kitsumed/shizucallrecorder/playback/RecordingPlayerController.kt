@@ -45,7 +45,8 @@ data class PlaybackState(
  */
 class RecordingPlayerController(
     private val context: Context,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val onDurationResolved: (RecordingItem, Long) -> Unit = { _, _ -> }
 ) {
     private var mediaPlayer: MediaPlayer? = null
     private var tickerJob: Job? = null
@@ -60,11 +61,24 @@ class RecordingPlayerController(
                 it.copy(
                     activeItem = item,
                     positionMs = 0L,
-                    durationMs = item.durationMs,
+                    durationMs = item.durationMs.coerceAtLeast(0L),
                     isPlaying = false,
                     errorMessage = null
                 )
             }
+        }
+    }
+
+    /** Updates metadata (e.g. asynchronously resolved duration) when [updated] is the active track. */
+    fun updateActiveItem(updated: RecordingItem) {
+        _state.update { current ->
+            if (current.activeItem?.uri != updated.uri) return@update current
+            val nextDuration = if (current.durationMs > 0L) {
+                current.durationMs
+            } else {
+                updated.durationMs.coerceAtLeast(0L)
+            }
+            current.copy(activeItem = updated, durationMs = nextDuration)
         }
     }
 
@@ -117,12 +131,16 @@ class RecordingPlayerController(
     /** Seeks to a normalized fraction in `[0f..1f]` (used when tapping the waveform). */
     fun seekToFraction(fraction: Float) {
         val active = _state.value.activeItem ?: return
-        val duration = _state.value.durationMs.coerceAtLeast(active.durationMs)
-        if (duration <= 0L) return
+        val clampedFraction = fraction.coerceIn(0f, 1f)
+        val duration = _state.value.durationMs.coerceAtLeast(active.durationMs.coerceAtLeast(0L))
         if (mediaPlayer == null) {
-            startNewTrack(active, initialPositionMs = (duration * fraction.coerceIn(0f, 1f)).toLong())
-        } else {
-            seekTo((duration * fraction.coerceIn(0f, 1f)).toLong())
+            if (duration > 0L) {
+                startNewTrack(active, initialPositionMs = (duration * clampedFraction).toLong())
+            } else {
+                startNewTrack(active, initialFraction = clampedFraction)
+            }
+        } else if (duration > 0L) {
+            seekTo((duration * clampedFraction).toLong())
         }
     }
 
@@ -145,9 +163,14 @@ class RecordingPlayerController(
         releasePlayer()
     }
 
-    private fun startNewTrack(item: RecordingItem, initialPositionMs: Long = 0L) {
+    private fun startNewTrack(
+        item: RecordingItem,
+        initialPositionMs: Long = 0L,
+        initialFraction: Float? = null
+    ) {
         releasePlayer()
         try {
+            var resolvedSeekMs = initialPositionMs
             val player = MediaPlayer().apply {
                 setAudioAttributes(
                     AudioAttributes.Builder()
@@ -157,8 +180,12 @@ class RecordingPlayerController(
                 )
                 setDataSource(context, item.uri)
                 prepare()
-                if (initialPositionMs > 0L) {
-                    seekTo(initialPositionMs.toInt().coerceIn(0, duration))
+                val preparedDuration = duration.toLong().coerceAtLeast(0L)
+                if (initialFraction != null && preparedDuration > 0L) {
+                    resolvedSeekMs = (preparedDuration * initialFraction.coerceIn(0f, 1f)).toLong()
+                }
+                if (resolvedSeekMs > 0L && preparedDuration > 0L) {
+                    seekTo(resolvedSeekMs.toInt().coerceIn(0, duration))
                 }
                 setOnCompletionListener {
                     stopTicker()
@@ -185,11 +212,15 @@ class RecordingPlayerController(
             }
 
             mediaPlayer = player
-            val resolvedDuration = player.duration.toLong().takeIf { it > 0L } ?: item.durationMs
+            val preparedDuration = player.duration.toLong().takeIf { it > 0L }
+            val resolvedDuration = preparedDuration ?: item.durationMs.coerceAtLeast(0L)
+            if (preparedDuration != null && !item.hasDuration) {
+                onDurationResolved(item, preparedDuration)
+            }
             _state.value = PlaybackState(
-                activeItem = item,
+                activeItem = if (preparedDuration != null && !item.hasDuration) item.copy(durationMs = preparedDuration) else item,
                 isPlaying = true,
-                positionMs = initialPositionMs.coerceIn(0L, resolvedDuration),
+                positionMs = resolvedSeekMs.coerceIn(0L, resolvedDuration),
                 durationMs = resolvedDuration,
                 errorMessage = null
             )
@@ -201,7 +232,7 @@ class RecordingPlayerController(
                 activeItem = item,
                 isPlaying = false,
                 positionMs = 0L,
-                durationMs = item.durationMs,
+                durationMs = item.durationMs.coerceAtLeast(0L),
                 errorMessage = "Could not play recording. Try opening it in an external player."
             )
         }
