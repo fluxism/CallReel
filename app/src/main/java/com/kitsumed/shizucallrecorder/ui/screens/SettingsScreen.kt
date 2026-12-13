@@ -1098,17 +1098,18 @@ private fun RecordingSection(
     val driveAuthLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val token = GoogleDriveBackupManager.extractAccessTokenFromIntent(context, result.data)
-            if (!token.isNullOrBlank()) {
+        when (GoogleDriveBackupManager.parseAuthorizationActivityResult(context, result.resultCode, result.data)) {
+            is GoogleDriveBackupManager.AuthActivityResult.Authorized -> {
                 preferences.setGoogleDriveAutoUploadEnabled(true)
                 driveSwitchChecked = true
                 Toast.makeText(context, context.getString(R.string.drive_auto_backup_enabled_msg), Toast.LENGTH_SHORT).show()
-            } else {
+            }
+            is GoogleDriveBackupManager.AuthActivityResult.Canceled -> {
+                Toast.makeText(context, context.getString(R.string.drive_auth_canceled_msg), Toast.LENGTH_SHORT).show()
+            }
+            is GoogleDriveBackupManager.AuthActivityResult.Failed -> {
                 Toast.makeText(context, context.getString(R.string.drive_auth_setup_hint), Toast.LENGTH_LONG).show()
             }
-        } else {
-            Toast.makeText(context, context.getString(R.string.drive_auth_canceled_msg), Toast.LENGTH_SHORT).show()
         }
     }
     val callDetectionMode = remember(updateTrigger) { preferences.getCallDetectionMode() }

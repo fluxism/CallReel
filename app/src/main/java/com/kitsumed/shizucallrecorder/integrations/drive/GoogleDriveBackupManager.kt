@@ -10,6 +10,7 @@
 
 package com.kitsumed.shizucallrecorder.integrations.drive
 
+import android.app.Activity
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -17,6 +18,8 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Scope
 import com.kitsumed.shizucallrecorder.R
 import com.kitsumed.shizucallrecorder.data.AppPreferences
@@ -59,6 +62,12 @@ object GoogleDriveBackupManager {
         data class Failed(val message: String) : AuthOutcome()
     }
 
+    sealed class AuthActivityResult {
+        data class Authorized(val accessToken: String) : AuthActivityResult()
+        data object Canceled : AuthActivityResult()
+        data class Failed(val statusCode: Int, val message: String) : AuthActivityResult()
+    }
+
     sealed class UploadOutcome {
         data class Success(val fileName: String) : UploadOutcome()
         data class NeedsAuthorization(val pendingIntent: PendingIntent) : UploadOutcome()
@@ -92,16 +101,63 @@ object GoogleDriveBackupManager {
             }
     }
 
-    /** Extracts the OAuth access token after the user completes the Google Drive consent UI. */
-    fun extractAccessTokenFromIntent(context: Context, data: Intent?): String? {
-        if (data == null) return null
-        return runCatching {
-            Identity.getAuthorizationClient(context)
+    /**
+     * Parses the ActivityResult returned by Google Play Services' authorization consent UI.
+     * Inspects [data] even when [resultCode] != [Activity.RESULT_OK], because GMS finishes
+     * AuthorizationActivity with RESULT_CANCELED and a serialized error Status extra on OAuth
+     * configuration failures (such as UNREGISTERED_ON_API_CONSOLE / INTERNAL_ERROR).
+     */
+    fun parseAuthorizationActivityResult(
+        context: Context,
+        resultCode: Int,
+        data: Intent?
+    ): AuthActivityResult {
+        if (data == null) {
+            return if (resultCode == Activity.RESULT_CANCELED) {
+                AuthActivityResult.Canceled
+            } else {
+                AuthActivityResult.Failed(
+                    CommonStatusCodes.INTERNAL_ERROR,
+                    "Google Drive authorization returned no result data (resultCode=$resultCode)."
+                )
+            }
+        }
+        return try {
+            val token = Identity.getAuthorizationClient(context)
                 .getAuthorizationResultFromIntent(data)
                 .accessToken
-        }.onFailure {
-            AppLogger.w("Failed extracting Google Drive authorization result", it)
-        }.getOrNull()
+            if (!token.isNullOrBlank()) {
+                AuthActivityResult.Authorized(token)
+            } else {
+                AuthActivityResult.Failed(
+                    CommonStatusCodes.INTERNAL_ERROR,
+                    "Google Drive authorization completed without an access token."
+                )
+            }
+        } catch (e: ApiException) {
+            val code = e.statusCode
+            val msg = e.status.statusMessage ?: e.localizedMessage ?: CommonStatusCodes.getStatusCodeString(code)
+            if (code == CommonStatusCodes.CANCELED) {
+                AuthActivityResult.Canceled
+            } else {
+                AppLogger.w("Google Drive authorization activity failed (statusCode=$code, message=$msg)", e)
+                AuthActivityResult.Failed(code, msg)
+            }
+        } catch (e: Exception) {
+            AppLogger.w("Failed extracting Google Drive authorization result", e)
+            AuthActivityResult.Failed(
+                CommonStatusCodes.INTERNAL_ERROR,
+                e.localizedMessage ?: "Failed extracting Google Drive authorization result."
+            )
+        }
+    }
+
+    /** Extracts the OAuth access token after the user completes the Google Drive consent UI. */
+    fun extractAccessTokenFromIntent(context: Context, data: Intent?): String? {
+        return when (val parsed = parseAuthorizationActivityResult(context, Activity.RESULT_OK, data)) {
+            is AuthActivityResult.Authorized -> parsed.accessToken
+            else -> null
+        }
     }
 
     /**
@@ -230,7 +286,8 @@ object GoogleDriveBackupManager {
                 setRequestProperty("Authorization", "Bearer $accessToken")
             }
             try {
-                if (conn.responseCode in 200..299) {
+                val code = conn.responseCode
+                if (code in 200..299) {
                     val body = conn.inputStream.bufferedReader().use(BufferedReader::readText)
                     val files = JSONObject(body).optJSONArray("files")
                     if (files != null && files.length() > 0) {
@@ -240,6 +297,9 @@ object GoogleDriveBackupManager {
                             return id
                         }
                     }
+                } else {
+                    val err = conn.errorStream?.let { BufferedReader(InputStreamReader(it)).use(BufferedReader::readText) }
+                    AppLogger.w("Drive folder search HTTP $code: $err")
                 }
             } finally {
                 conn.disconnect()
@@ -264,7 +324,8 @@ object GoogleDriveBackupManager {
             }
             try {
                 conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
-                if (conn.responseCode in 200..299) {
+                val code = conn.responseCode
+                if (code in 200..299) {
                     val body = conn.inputStream.bufferedReader().use(BufferedReader::readText)
                     val id = JSONObject(body).optString("id")
                     if (id.isNotBlank()) {
@@ -274,6 +335,8 @@ object GoogleDriveBackupManager {
                         null
                     }
                 } else {
+                    val err = conn.errorStream?.let { BufferedReader(InputStreamReader(it)).use(BufferedReader::readText) }
+                    AppLogger.w("Drive folder create HTTP $code: $err")
                     null
                 }
             } finally {
