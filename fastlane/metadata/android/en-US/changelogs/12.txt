@@ -1,0 +1,3 @@
+- Much faster startup loading for large recording libraries with instant local index caching, progressive duration loading, and lazy video thumbnails
+- Improved Google Drive sign-in error handling and reliable fallback to Save to Google Drive
+- Improved Shizuku and Shizuku+ permission handling with clearer recovery guidance
