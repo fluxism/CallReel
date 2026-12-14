@@ -17,10 +17,10 @@ enum class SubscriptionTier(val key: String) {
     /** Free: up to 1 hour/day recording, local audio & video capture. */
     FREE("free"),
 
-    /** CallReel Plus ($19.99/yr): unlimited recording duration + Save to Google Drive. */
+    /** CallReel Plus ($2.99/mo): unlimited recording duration + Save to Google Drive. */
     PLUS("plus"),
 
-    /** CallReel Pro ($29.99/yr): Plus + On-device Parakeet AI transcription + PIN lock + VIP Support. */
+    /** CallReel Pro ($3.99/mo): Plus + On-device Parakeet AI transcription + PIN lock + VIP Support. */
     PRO("pro");
 
     val hasPlusAccess: Boolean get() = this >= PLUS
@@ -36,10 +36,16 @@ enum class SubscriptionTier(val key: String) {
  * Constants and immutable state describing the user's CallReel subscription entitlement.
  */
 object ProEntitlement {
-    /** Annual subscription product ID for CallReel Plus ($19.99/yr) in Google Play Console. */
+    /**
+     * Subscription product ID for CallReel Plus ($2.99/mo via active `monthly` base plan) in Google Play Console.
+     * The legacy product ID string is retained so existing installs automatically pick up the monthly plan.
+     */
     const val PRODUCT_ID_PLUS = "callreel_plus_yearly"
 
-    /** Annual subscription product ID for CallReel Pro ($29.99/yr) in Google Play Console. */
+    /**
+     * Subscription product ID for CallReel Pro ($3.99/mo via active `monthly` base plan) in Google Play Console.
+     * The legacy product ID string is retained so existing installs automatically pick up the monthly plan.
+     */
     const val PRODUCT_ID_PRO = "callreel_pro_yearly"
 
     /**
@@ -57,8 +63,8 @@ object ProEntitlement {
     const val FREE_LIMIT_WARNING_BEFORE_MS = 30 * 1000L
 
     /** Fallback price labels displayed before Google Play returns localized subscription offers. */
-    const val FALLBACK_PLUS_PRICE_LABEL = "$19.99/yr"
-    const val FALLBACK_PRO_PRICE_LABEL = "$29.99/yr"
+    const val FALLBACK_PLUS_PRICE_LABEL = "$2.99/mo"
+    const val FALLBACK_PRO_PRICE_LABEL = "$3.99/mo"
 
     /** Free daily recording duration in whole hours for UI display. */
     const val FREE_RECORDING_LIMIT_HOURS = 1
@@ -66,7 +72,7 @@ object ProEntitlement {
     /** Free daily recording duration in whole minutes. */
     const val FREE_RECORDING_LIMIT_MINUTES = 60
 
-    /** Formats a Play Billing price and ISO-8601 billing period (e.g. "P1Y" -> "$29.99/yr"). */
+    /** Formats a Play Billing price and ISO-8601 billing period (e.g. "P1M" -> "$3.99/mo"). */
     fun formatSubscriptionPrice(formattedPrice: String, billingPeriod: String?): String {
         val suffix = when (billingPeriod) {
             "P1Y" -> "/yr"
@@ -123,10 +129,10 @@ data class ProState(
     val feedback: BillingFeedback = BillingFeedback.NONE,
     val feedbackDetail: String? = null
 ) {
-    /** True for CallReel Plus ($19.99/yr) and CallReel Pro ($29.99/yr) subscribers. */
+    /** True for CallReel Plus ($2.99/mo) and CallReel Pro ($3.99/mo) subscribers. */
     val hasPlusAccess: Boolean get() = tier.hasPlusAccess
 
-    /** True for CallReel Pro ($29.99/yr) subscribers and grandfathered legacy Pro owners. */
+    /** True for CallReel Pro ($3.99/mo) subscribers and grandfathered legacy Pro owners. */
     val hasProAccess: Boolean get() = tier.hasProAccess
 
     /** True whenever the user has any paid tier (unlimited recording duration). */

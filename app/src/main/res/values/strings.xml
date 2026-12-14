@@ -364,7 +364,7 @@
     <string name="pro_unlock_cta_short">Upgrade</string>
     <string name="pro_purchase_pending_button">Subscription Pending…</string>
     <string name="pro_dialog_headline">Choose Your CallReel Plan</string>
-    <string name="pro_dialog_subheadline">Annual subscriptions billed via Google Play. Cancel anytime in Google Play Subscriptions.</string>
+    <string name="pro_dialog_subheadline">Monthly subscriptions billed via Google Play. Cancel anytime in Google Play Subscriptions.</string>
     <string name="plan_plus_name">CallReel Plus</string>
     <string name="plan_plus_tagline">Unlimited calls + Google Drive backup</string>
     <string name="plan_pro_name">CallReel Pro</string>
@@ -382,7 +382,7 @@
     <string name="pro_benefit_pin_desc">Require a 4-digit PIN whenever CallReel opens to keep your call recordings private.</string>
     <string name="pro_benefit_vip_title">VIP Priority Support</string>
     <string name="pro_benefit_vip_desc">Direct priority support from the CallReel team with faster troubleshooting and setup help.</string>
-    <string name="pro_subscription_reassurance">Auto-renews annually via Google Play unless canceled at least 24 hours before renewal. Manage or cancel anytime in Google Play.</string>
+    <string name="pro_subscription_reassurance">Auto-renews monthly via Google Play unless canceled at least 24 hours before renewal. Manage or cancel anytime in Google Play.</string>
     <string name="pro_manage_subscription">Manage Subscription</string>
     <string name="pro_restore_purchase">Restore Purchases</string>
     <string name="pro_continue_free">Continue Free</string>
@@ -402,8 +402,8 @@
     <string name="settings_debug_force_tier">Simulate Subscription Tier (debug)</string>
     <string name="settings_debug_tier_live">Live (Google Play)</string>
     <string name="settings_debug_tier_free">Force Free</string>
-    <string name="settings_debug_tier_plus">Force Plus ($19.99/yr)</string>
-    <string name="settings_debug_tier_pro">Force Pro ($29.99/yr)</string>
+    <string name="settings_debug_tier_plus">Force Plus ($2.99/mo)</string>
+    <string name="settings_debug_tier_pro">Force Pro ($3.99/mo)</string>
 
     <!-- PIN Lock Protection (Pro) -->
     <string name="settings_pin_lock_title">PIN Protection</string>

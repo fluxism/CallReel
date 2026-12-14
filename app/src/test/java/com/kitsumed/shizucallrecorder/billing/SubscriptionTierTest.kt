@@ -41,16 +41,16 @@ class SubscriptionTierTest {
 
     @Test
     fun formatSubscriptionPriceAppendsExpectedPeriodSuffix() {
+        assertEquals("$2.99/mo", ProEntitlement.formatSubscriptionPrice("$2.99", "P1M"))
+        assertEquals("$3.99/mo", ProEntitlement.formatSubscriptionPrice("$3.99", "P1M"))
         assertEquals("$19.99/yr", ProEntitlement.formatSubscriptionPrice("$19.99", "P1Y"))
-        assertEquals("$29.99/yr", ProEntitlement.formatSubscriptionPrice("$29.99", "P1Y"))
-        assertEquals("$4.99/mo", ProEntitlement.formatSubscriptionPrice("$4.99", "P1M"))
-        assertEquals("$19.99/yr", ProEntitlement.formatSubscriptionPrice("$19.99/yr", "P1Y"))
-        assertEquals("$19.99", ProEntitlement.formatSubscriptionPrice("$19.99", null))
+        assertEquals("$2.99/mo", ProEntitlement.formatSubscriptionPrice("$2.99/mo", "P1M"))
+        assertEquals("$2.99", ProEntitlement.formatSubscriptionPrice("$2.99", null))
     }
 
     @Test
-    fun fallbackPricesMatchConfiguredAnnualTiers() {
-        assertEquals("$19.99/yr", ProEntitlement.FALLBACK_PLUS_PRICE_LABEL)
-        assertEquals("$29.99/yr", ProEntitlement.FALLBACK_PRO_PRICE_LABEL)
+    fun fallbackPricesMatchConfiguredMonthlyTiers() {
+        assertEquals("$2.99/mo", ProEntitlement.FALLBACK_PLUS_PRICE_LABEL)
+        assertEquals("$3.99/mo", ProEntitlement.FALLBACK_PRO_PRICE_LABEL)
     }
 }

@@ -1,0 +1,2 @@
+- Updated CallReel Plus ($2.99/mo) and CallReel Pro ($3.99/mo) to flexible monthly subscriptions
+- Improved subscription pricing refresh and monthly plan selection

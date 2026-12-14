@@ -538,13 +538,13 @@ class AppPreferences(context: Context) {
         setBoolean(Key.IS_PRO_UNLOCKED, tierKey == "pro")
     }
 
-    /** Cached localized CallReel Plus price string returned by Google Play (e.g., "$19.99/yr"). */
+    /** Cached localized CallReel Plus price string returned by Google Play (e.g., "$2.99/mo"). */
     fun getPlusCachedPrice(): String? = getString(Key.PLUS_CACHED_PRICE, DefaultsValue.PLUS_CACHED_PRICE)
 
     /** Persists the localized CallReel Plus price string returned by Google Play. */
     fun setPlusCachedPrice(price: String?) = setString(Key.PLUS_CACHED_PRICE, price)
 
-    /** Cached localized CallReel Pro price string returned by Google Play (e.g., "$29.99/yr"). */
+    /** Cached localized CallReel Pro price string returned by Google Play (e.g., "$3.99/mo"). */
     fun getProCachedPrice(): String? = getString(Key.PRO_CACHED_PRICE, DefaultsValue.PRO_CACHED_PRICE)
 
     /** Persists the localized CallReel Pro price string returned by Google Play. */

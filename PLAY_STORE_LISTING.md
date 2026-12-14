@@ -8,23 +8,23 @@ Everything you need to create, configure, and submit **CallReel** (`io.github.fl
 
 ## 1. Pricing & Monetization Strategy
 
-### Subscription Model: Free + CallReel Plus (`$19.99/yr`) + CallReel Pro (`$29.99/yr`)
+### Subscription Model: Free + CallReel Plus (`$2.99/mo`) + CallReel Pro (`$3.99/mo`)
 - **Store Listing Price:** **Free** (Contains in-app purchases / subscriptions)
 - **Free Tier (`$0`):** Full audio & video call recording up to **1 hour per day** (paused time excluded; resets daily at midnight). With 30s remaining a gentle toast warns; when the daily 1-hour allowance is reached, the recording stops cleanly and **saves the complete clip**, followed by a notification offering one-tap upgrade.
-- **CallReel Plus (`callreel_plus_yearly`):** **`$19.99/yr` USD annual subscription** — unlocks **unlimited audio & video recording duration** and **Save to Google Drive** (automatic post-call backup & manual uploads).
-- **CallReel Pro (`callreel_pro_yearly`):** **`$29.99/yr` USD annual subscription** — includes everything in Plus, plus **On-Device AI Transcription** (NVIDIA Parakeet TDT 0.6B v2 via sherpa-onnx, 100% offline), **PIN Lock Protection** (enter 4-digit PIN on app start), and **VIP Priority Support**.
+- **CallReel Plus (`callreel_plus_yearly`, active `monthly` base plan):** **`$2.99/mo` USD monthly subscription** — unlocks **unlimited audio & video recording duration** and **Save to Google Drive** (automatic post-call backup & manual uploads).
+- **CallReel Pro (`callreel_pro_yearly`, active `monthly` base plan):** **`$3.99/mo` USD monthly subscription** — includes everything in Plus, plus **On-Device AI Transcription** (NVIDIA Parakeet TDT 0.6B v2 via sherpa-onnx, 100% offline), **PIN Lock Protection** (enter 4-digit PIN on app start), and **VIP Priority Support**.
 - **Legacy Grandfathering (`callreel_pro_unlock`):** Existing owners of the legacy one-time Pro IAP are automatically recognized and grandfathered into **CallReel Pro**.
 
 ### Google Play Console → Monetize → Products → Subscriptions
-Create **two** auto-renewing annual subscriptions with these **exact** Product IDs (must match `ProEntitlement` in code):
+Configure **two** auto-renewing monthly subscriptions with these **exact** Product IDs (matching `ProEntitlement` in code so existing installs seamlessly pick up the active `monthly` base plan):
 
 | Field | CallReel Plus | CallReel Pro |
 |---|---|---|
 | **Product ID** | `callreel_plus_yearly` | `callreel_pro_yearly` |
-| **Base Plan ID** | `yearly` (1-year auto-renewing) | `yearly` (1-year auto-renewing) |
-| **Name** | `CallReel Plus (Yearly)` | `CallReel Pro (Yearly)` |
+| **Base Plan ID** | `monthly` (1-month auto-renewing) | `monthly` (1-month auto-renewing) |
+| **Name** | `CallReel Plus` | `CallReel Pro` |
 | **Description** | `Unlimited audio & video call recording duration plus automatic Save to Google Drive backup.` | `Everything in Plus, plus on-device Parakeet AI transcription, PIN app lock protection, and VIP Priority Support.` |
-| **Default Price** | `$19.99 USD / year` | `$29.99 USD / year` |
+| **Default Price** | `$2.99 USD / month` | `$3.99 USD / month` |
 | **Status** | **Active** | **Active** |
 | **Tax & Compliance** | Digital goods / Software | Digital goods / Software |
 
@@ -56,7 +56,7 @@ CallReel CANNOT record calls on its own. It requires the free, open-source Shizu
 WHAT IS SHIZUKU & WHY IS IT REQUIRED?
 Android blocks regular apps from recording both sides of a phone call. Shizuku is a free, widely trusted helper app that uses Android's built-in Wireless Debugging to safely grant CallReel the system permission needed to capture clear call audio and video — with NO root and NO PC required on Android 11+. CallReel walks you through the ~2-minute setup step by step. (Because Android resets Wireless Debugging when your phone restarts, you'll need to tap Start in Shizuku after a reboot.)
 
-Try audio & video call recording free for up to 1 hour per day to verify everything works on your device. Upgrade to CallReel Plus ($19.99/yr) for unlimited duration and Google Drive backup, or CallReel Pro ($29.99/yr) for on-device Parakeet AI transcription, PIN lock protection, and VIP Support.
+Try audio & video call recording free for up to 1 hour per day to verify everything works on your device. Upgrade to CallReel Plus ($2.99/mo) for unlimited duration and Google Drive backup, or CallReel Pro ($3.99/mo) for on-device Parakeet AI transcription, PIN lock protection, and VIP Support.
 
 KEY FEATURES
 • Video Call Recording (Android 14+): Automatically record the screen and call audio into an H.264 MP4 file right alongside your audio file during video calls (including WhatsApp and Android Telecom apps), or start/stop video manually from the notification.
@@ -71,8 +71,8 @@ KEY FEATURES
 
 PLANS
 • Free ($0): Full audio & video call recording up to 1 hour per day (paused time does not count; resets daily; recordings save cleanly when the daily limit is reached).
-• CallReel Plus ($19.99/yr): Unlimited audio & video recording duration + Save to Google Drive backup.
-• CallReel Pro ($29.99/yr): Everything in Plus + On-device AI transcription (Parakeet) + PIN lock protection + VIP Priority Support.
+• CallReel Plus ($2.99/mo): Unlimited audio & video recording duration + Save to Google Drive backup.
+• CallReel Pro ($3.99/mo): Everything in Plus + On-device AI transcription (Parakeet) + PIN lock protection + VIP Priority Support.
 
 REQUIREMENTS
 • Shizuku app (REQUIRED — free on Google Play), started via Android Wireless Debugging. CallReel will not record without Shizuku running.
@@ -89,11 +89,10 @@ LEGAL DISCLAIMER
 Call and video recording laws vary by country and jurisdiction. You may be legally required to obtain consent from all parties before recording. CallReel does not notify callers or request consent for you. You are solely responsible for complying with applicable local laws.
 ```
 
-### Release Notes / What's New (`1.3.0`, versionCode `8`)
+### Release Notes / What's New (`1.3.5`, versionCode `13`)
 ```text
-• Introduced CallReel Plus ($19.99/yr) with unlimited duration & Save to Google Drive
-• Introduced CallReel Pro ($29.99/yr) with on-device NVIDIA Parakeet AI transcription, 4-digit PIN app lock protection, and VIP Priority Support
-• Added step-by-step Shizuku install & setup walkthrough during onboarding
+• Updated CallReel Plus ($2.99/mo) and CallReel Pro ($3.99/mo) to flexible monthly subscriptions
+• Improved subscription pricing refresh and monthly plan selection
 ```
 
 ---
@@ -112,7 +111,7 @@ Call and video recording laws vary by country and jurisdiction. You may be legal
 2. **Active Recording Notification / Overlay:** Showing active call + `Record video` / `Pause` controls — caption: *"Capture Audio + H.264 Video on Android 14+"*
 3. **Audio Configuration Screen:** Showing Opus/AAC codecs & Stereo Uplink/Downlink Split — caption: *"Crystal-Clear Stereo & Bluetooth Capture"*
 4. **Auto-Record & Contact Filters:** Showing incoming/outgoing rules & contact picker — caption: *"Smart Auto-Record & Exclusion Rules"*
-5. **CallReel Plans Screen:** Showing Free 1 hr/day, Plus (`$19.99/yr`), and Pro (`$29.99/yr`) — caption: *"Unlimited Recording, Drive Backup & On-Device Parakeet AI."*
+5. **CallReel Plans Screen:** Showing Free 1 hr/day, Plus (`$2.99/mo`), and Pro (`$3.99/mo`) — caption: *"Unlimited Recording, Drive Backup & On-Device Parakeet AI."*
 6. **100% Local Storage / Privacy:** Showing SAF folder picker & Shizuku security toggles — caption: *"100% On-Device. Zero Cloud. Zero Ads."*
 
 ---
@@ -147,7 +146,7 @@ Call and video recording laws vary by country and jurisdiction. You may be legal
 - **Category:** Utility, Productivity, Communication, or Other
 - **Violence / Sexual Content / Profanity / Controlled Substances / Gambling:** **No** to all
 - **User interaction / Sharing user info / Location sharing / Digital purchases:**
-  - *Does the app allow users to purchase digital goods?* → **Yes** (CallReel Plus & CallReel Pro annual subscriptions)
+  - *Does the app allow users to purchase digital goods?* → **Yes** (CallReel Plus & CallReel Pro monthly subscriptions)
   - *Does the app share users' current physical location?* → **No**
   - *Does the app enable users to interactively communicate?* → **No**
 - Expected rating: **Everyone (E / PEGI 3)**.

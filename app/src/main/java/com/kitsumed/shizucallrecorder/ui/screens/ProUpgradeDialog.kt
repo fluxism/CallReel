@@ -276,8 +276,8 @@ fun ProStatusBanner(
 }
 
 /**
- * Full-screen Material 3 subscription selector presenting CallReel Plus ($19.99/yr) and
- * CallReel Pro ($29.99/yr), feature comparison, Google Play subscription checkout, and restore.
+ * Full-screen Material 3 subscription selector presenting CallReel Plus ($2.99/mo) and
+ * CallReel Pro ($3.99/mo), feature comparison, Google Play subscription checkout, and restore.
  */
 @Composable
 fun ProUpgradeDialog(
@@ -431,7 +431,7 @@ fun ProUpgradeDialog(
                         }
                     }
 
-                    // Plan Selector Cards: CallReel Plus ($19.99/yr) & CallReel Pro ($29.99/yr)
+                    // Plan Selector Cards: CallReel Plus ($2.99/mo) & CallReel Pro ($3.99/mo)
                     PlanChoiceCard(
                         title = stringResource(R.string.plan_pro_name),
                         tagline = stringResource(R.string.plan_pro_tagline),

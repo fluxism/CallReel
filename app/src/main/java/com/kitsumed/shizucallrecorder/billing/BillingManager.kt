@@ -40,7 +40,7 @@ import kotlin.math.min
 
 /**
  * Application-wide Google Play Billing manager for CallReel Plus ([ProEntitlement.PRODUCT_ID_PLUS])
- * and CallReel Pro ([ProEntitlement.PRODUCT_ID_PRO]) annual subscriptions, with automatic
+ * and CallReel Pro ([ProEntitlement.PRODUCT_ID_PRO]) monthly subscriptions, with automatic
  * grandfathering for legacy one-time Pro owners ([ProEntitlement.PRODUCT_ID_LEGACY_PRO]).
  */
 class BillingManager private constructor(context: Context) : PurchasesUpdatedListener {
@@ -68,11 +68,22 @@ class BillingManager private constructor(context: Context) : PurchasesUpdatedLis
     private val _proState = MutableStateFlow(
         ProState(
             tier = computeEffectiveTier(),
-            plusFormattedPrice = preferences.getPlusCachedPrice() ?: ProEntitlement.FALLBACK_PLUS_PRICE_LABEL,
-            proFormattedPrice = preferences.getProCachedPrice() ?: ProEntitlement.FALLBACK_PRO_PRICE_LABEL
+            plusFormattedPrice = cachedMonthlyOrFallback(
+                preferences.getPlusCachedPrice(),
+                ProEntitlement.FALLBACK_PLUS_PRICE_LABEL
+            ),
+            proFormattedPrice = cachedMonthlyOrFallback(
+                preferences.getProCachedPrice(),
+                ProEntitlement.FALLBACK_PRO_PRICE_LABEL
+            )
         )
     )
     val proState: StateFlow<ProState> = _proState.asStateFlow()
+
+    private fun cachedMonthlyOrFallback(cached: String?, fallback: String): String {
+        // Ignore stale cached annual price labels from prior releases until Play Billing refreshes.
+        return cached?.takeIf { !it.endsWith("/yr", ignoreCase = true) } ?: fallback
+    }
 
     private val billingClient: BillingClient = BillingClient.newBuilder(appContext)
         .setListener(this)
@@ -232,8 +243,12 @@ class BillingManager private constructor(context: Context) : PurchasesUpdatedLis
     private fun selectBestOffer(details: ProductDetails?): ProductDetails.SubscriptionOfferDetails? {
         val offers = details?.subscriptionOfferDetails.orEmpty()
         if (offers.isEmpty()) return null
-        // Prefer an introductory/promo offer when eligible, otherwise the base plan offer.
-        return offers.firstOrNull { it.offerId != null } ?: offers.first()
+        // Prefer monthly (P1M) base plan offers when multiple base plans are present; within that,
+        // prefer an introductory/promo offer when eligible, otherwise the base plan offer.
+        val monthlyOffers = offers.filter { offer ->
+            offer.pricingPhases.pricingPhaseList.lastOrNull()?.billingPeriod == "P1M"
+        }.ifEmpty { offers }
+        return monthlyOffers.firstOrNull { it.offerId != null } ?: monthlyOffers.first()
     }
 
     /**
